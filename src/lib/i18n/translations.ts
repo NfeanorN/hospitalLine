@@ -31,6 +31,10 @@ export const translations = {
     selected: "✓ Выбрано",
     error: "Ошибка",
     apiOffline: "Сервер недоступен — кнопки видны, но талон не выдастся. Запустите backend.",
+    apiOfflineGithub:
+      "Это демо-сайт на GitHub — backend здесь не работает. Для полной работы откройте http://localhost:3000 на ПК с запущенным backend.",
+    apiOfflineLocal:
+      "Backend не запущен. В терминале: cd backend && go run ./cmd/server",
     done: "Готово",
     live: "Live",
     connected: "Подключено",
@@ -137,6 +141,10 @@ export const translations = {
     selected: "✓ Таңдалды",
     error: "Қате",
     apiOffline: "Сервер жоқ — батырмалар көрінеді, бірақ талон берілмейді. Backend іске қосыңыз.",
+    apiOfflineGithub:
+      "Бұл GitHub-дегі демо — backend мұнда жұмыс істемейді. Толық жұмыс үшін backend іске қосылған ПК-де http://localhost:3000 ашыңыз.",
+    apiOfflineLocal:
+      "Backend іске қосылмаған. Терминалда: cd backend && go run ./cmd/server",
     done: "Дайын",
     live: "Live",
     connected: "Қосылған",

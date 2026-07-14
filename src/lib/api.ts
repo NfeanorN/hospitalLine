@@ -1,3 +1,11 @@
+import {
+  offlineCallNext,
+  offlineCreateTicket,
+  offlineGetBranches,
+  offlineGetBranchState,
+  offlineGetTicketStatus,
+  offlineRecall,
+} from "./offlineStore";
 import type {
   Branch,
   BranchState,
@@ -6,6 +14,22 @@ import type {
 } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+
+let offlineMode = false;
+
+export function isOfflineMode() {
+  return offlineMode;
+}
+
+function shouldSkipNetwork() {
+  if (typeof window === "undefined") return false;
+  if (!API_URL) return true;
+  const host = window.location.hostname;
+  const apiIsLocal =
+    API_URL.includes("localhost") || API_URL.includes("127.0.0.1");
+  const pageIsLocal = host === "localhost" || host === "127.0.0.1";
+  return apiIsLocal && !pageIsLocal;
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
@@ -24,6 +48,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json();
 }
 
+async function withFallback<T>(online: () => Promise<T>, offline: () => T): Promise<T> {
+  if (offlineMode || shouldSkipNetwork()) {
+    offlineMode = true;
+    return offline();
+  }
+  try {
+    return await online();
+  } catch {
+    offlineMode = true;
+    return offline();
+  }
+}
+
 export function getApiUrl() {
   return API_URL;
 }
@@ -34,11 +71,17 @@ export function getWsUrl(branchId: string) {
 }
 
 export function getBranches() {
-  return request<Branch[]>("/api/branches");
+  return withFallback(
+    () => request<Branch[]>("/api/branches"),
+    offlineGetBranches,
+  );
 }
 
 export function getBranchState(branchId: string) {
-  return request<BranchState>(`/api/branches/${branchId}/state`);
+  return withFallback(
+    () => request<BranchState>(`/api/branches/${branchId}/state`),
+    () => offlineGetBranchState(branchId),
+  );
 }
 
 export function createTicket(
@@ -47,32 +90,47 @@ export function createTicket(
   partySize: number,
   room?: string,
 ) {
-  return request<Ticket>(`/api/branches/${branchId}/tickets`, {
-    method: "POST",
-    body: JSON.stringify({
-      category_id: categoryId,
-      party_size: partySize,
-      room: room?.trim() || undefined,
-    }),
-  });
+  return withFallback(
+    () =>
+      request<Ticket>(`/api/branches/${branchId}/tickets`, {
+        method: "POST",
+        body: JSON.stringify({
+          category_id: categoryId,
+          party_size: partySize,
+          room: room?.trim() || undefined,
+        }),
+      }),
+    () => offlineCreateTicket(branchId, categoryId, partySize, room),
+  );
 }
 
 export function callNext(branchId: string, categoryId: string) {
-  return request<Ticket>(`/api/branches/${branchId}/call`, {
-    method: "POST",
-    body: JSON.stringify({ category_id: categoryId }),
-  });
+  return withFallback(
+    () =>
+      request<Ticket>(`/api/branches/${branchId}/call`, {
+        method: "POST",
+        body: JSON.stringify({ category_id: categoryId }),
+      }),
+    () => offlineCallNext(branchId, categoryId),
+  );
 }
 
 export function recallTicket(branchId: string, categoryId: string) {
-  return request<Ticket>(`/api/branches/${branchId}/recall`, {
-    method: "POST",
-    body: JSON.stringify({ category_id: categoryId }),
-  });
+  return withFallback(
+    () =>
+      request<Ticket>(`/api/branches/${branchId}/recall`, {
+        method: "POST",
+        body: JSON.stringify({ category_id: categoryId }),
+      }),
+    () => offlineRecall(branchId, categoryId),
+  );
 }
 
 export function getTicketStatus(ticketId: string) {
-  return request<TicketStatusResponse>(`/api/tickets/${ticketId}`);
+  return withFallback(
+    () => request<TicketStatusResponse>(`/api/tickets/${ticketId}`),
+    () => offlineGetTicketStatus(ticketId),
+  );
 }
 
 export function categoryLabel(id: string) {

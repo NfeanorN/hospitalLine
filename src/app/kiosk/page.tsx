@@ -69,7 +69,7 @@ const categoryMeta: Record<
 
 export default function KioskPage() {
   const { t, branchName, categoryName, ticketLabel } = useI18n();
-  const { branch, apiOnline } = useBranch();
+  const { branch } = useBranch();
   const [view, setView] = useState<View>("main");
   const [room, setRoom] = useState("");
   const [loadingId, setLoadingId] = useState<string | null>(null);
@@ -153,12 +153,6 @@ export default function KioskPage() {
         </header>
 
         <Card padding="lg" className="animate-fade-up flex-1 border-white/80 bg-white/75 shadow-xl backdrop-blur-xl">
-          {apiOnline === false && (
-            <p className="mb-5 rounded-2xl bg-amber-50 px-4 py-3 text-center text-sm font-medium text-amber-800">
-              {t.apiOffline}
-            </p>
-          )}
-
           {view === "main" ? (
             <div className="grid gap-5 sm:grid-cols-2">
               {categories.map((cat, i) => {

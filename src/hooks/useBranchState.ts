@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getBranchState, getWsUrl } from "@/lib/api";
+import { getBranchState, getWsUrl, isOfflineMode } from "@/lib/api";
 import type { BranchState, WSEvent } from "@/lib/types";
 
 export function useBranchState(branchId: string) {
@@ -15,6 +15,7 @@ export function useBranchState(branchId: string) {
       const data = await getBranchState(branchId);
       setState(data);
       setError(null);
+      if (isOfflineMode()) setConnected(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load state");
     }
@@ -25,11 +26,27 @@ export function useBranchState(branchId: string) {
   }, [refresh]);
 
   useEffect(() => {
+    const onUpdate = () => refresh();
+    window.addEventListener("hospitalline-update", onUpdate);
+    window.addEventListener("storage", onUpdate);
+    return () => {
+      window.removeEventListener("hospitalline-update", onUpdate);
+      window.removeEventListener("storage", onUpdate);
+    };
+  }, [refresh]);
+
+  useEffect(() => {
+    if (isOfflineMode()) {
+      setConnected(true);
+      const timer = setInterval(refresh, 2000);
+      return () => clearInterval(timer);
+    }
+
     let active = true;
     let reconnectTimer: ReturnType<typeof setTimeout>;
 
     const connect = () => {
-      if (!active) return;
+      if (!active || isOfflineMode()) return;
 
       const ws = new WebSocket(getWsUrl(branchId));
       wsRef.current = ws;
@@ -37,7 +54,9 @@ export function useBranchState(branchId: string) {
       ws.onopen = () => setConnected(true);
       ws.onclose = () => {
         setConnected(false);
-        if (active) reconnectTimer = setTimeout(connect, 2000);
+        if (active && !isOfflineMode()) {
+          reconnectTimer = setTimeout(connect, 2000);
+        }
       };
       ws.onerror = () => ws.close();
       ws.onmessage = (event) => {
@@ -52,14 +71,17 @@ export function useBranchState(branchId: string) {
       };
     };
 
-    connect();
+    const startTimer = setTimeout(() => {
+      if (!isOfflineMode()) connect();
+    }, 300);
 
     return () => {
       active = false;
+      clearTimeout(startTimer);
       clearTimeout(reconnectTimer);
       wsRef.current?.close();
     };
-  }, [branchId]);
+  }, [branchId, refresh]);
 
   return { state, connected, error, refresh };
 }

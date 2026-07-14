@@ -7,7 +7,6 @@ import type { Branch } from "@/lib/types";
 
 export function useBranch() {
   const [branch, setBranch] = useState<Branch>(DEFAULT_BRANCH);
-  const [apiOnline, setApiOnline] = useState<boolean | null>(null);
 
   useEffect(() => {
     getBranches()
@@ -17,13 +16,9 @@ export function useBranch() {
             branches[0] ??
             DEFAULT_BRANCH,
         );
-        setApiOnline(true);
       })
-      .catch(() => {
-        setBranch(DEFAULT_BRANCH);
-        setApiOnline(false);
-      });
+      .catch(() => setBranch(DEFAULT_BRANCH));
   }, []);
 
-  return { branch, apiOnline };
+  return { branch };
 }
