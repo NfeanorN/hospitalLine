@@ -14,7 +14,7 @@ import { useI18n } from "@/lib/i18n/context";
 
 export default function StaffPage() {
   const { t, categoryName, ticketLabel } = useI18n();
-  const branch = useBranch();
+  const { branch } = useBranch();
   const [selectedCategory, setSelectedCategory] = useState("a");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<"recall" | "next" | null>(null);

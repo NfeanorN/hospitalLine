@@ -12,7 +12,7 @@ import { useI18n } from "@/lib/i18n/context";
 
 export default function DisplayPage() {
   const { t, branchName, categoryName, localeTag } = useI18n();
-  const branch = useBranch();
+  const { branch } = useBranch();
   const { state, connected } = useBranchState(DEFAULT_BRANCH_ID);
 
   const now = new Date().toLocaleTimeString(localeTag, {
