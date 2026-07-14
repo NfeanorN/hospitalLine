@@ -71,7 +71,7 @@ export function getApiUrl() {
 }
 
 export function getWsUrl(branchId: string) {
-  const base = API_URL.replace(/^http/, "ws");
+  const base = API_URL.replace(/^http/, "ws").replace(/^https/, "wss");
   return `${base}/ws?branch_id=${branchId}`;
 }
 
