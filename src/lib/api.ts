@@ -28,7 +28,12 @@ function shouldSkipNetwork() {
   const apiIsLocal =
     API_URL.includes("localhost") || API_URL.includes("127.0.0.1");
   const pageIsLocal = host === "localhost" || host === "127.0.0.1";
-  return apiIsLocal && !pageIsLocal;
+  // GitHub Pages + localhost API, or HTTPS page + HTTP API
+  if (apiIsLocal && !pageIsLocal) return true;
+  if (window.location.protocol === "https:" && API_URL.startsWith("http://")) {
+    return true;
+  }
+  return false;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
