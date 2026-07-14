@@ -1,42 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BranchSelector } from "@/components/BranchSelector";
 import { ConnectionStatus } from "@/components/ConnectionStatus";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
 import { TicketNumber } from "@/components/TicketNumber";
+import { useBranch } from "@/hooks/useBranch";
 import { useBranchState } from "@/hooks/useBranchState";
-import { getBranches } from "@/lib/api";
+import { DEFAULT_BRANCH_ID } from "@/lib/constants";
 import { useI18n } from "@/lib/i18n/context";
-import { speakTicket } from "@/lib/speech";
-import type { Branch } from "@/lib/types";
 
 export default function DisplayPage() {
-  const { t, locale, branchName, categoryName, localeTag } = useI18n();
-  const [branchId, setBranchId] = useState("1");
-  const [branches, setBranches] = useState<Branch[]>([]);
-  const { state, connected } = useBranchState(branchId);
-  const prevCodes = useRef<Record<string, string>>({});
-
-  useEffect(() => {
-    getBranches().then(setBranches).catch(() => setBranches([]));
-  }, []);
-
-  const branch = branches.find((b) => b.id === branchId);
-
-  useEffect(() => {
-    if (!state || !branch) return;
-
-    for (const queue of state.queues) {
-      const prev = prevCodes.current[queue.category_id];
-      if (queue.current_code && queue.current_code !== prev) {
-        speakTicket(queue.current_code, categoryName(queue.category_id), locale);
-      }
-      prevCodes.current[queue.category_id] = queue.current_code;
-    }
-  }, [state, branch, locale, categoryName]);
+  const { t, branchName, categoryName, localeTag } = useI18n();
+  const branch = useBranch();
+  const { state, connected } = useBranchState(DEFAULT_BRANCH_ID);
 
   const now = new Date().toLocaleTimeString(localeTag, {
     hour: "2-digit",
@@ -66,11 +43,7 @@ export default function DisplayPage() {
       </header>
 
       <div className="px-6 py-6 lg:px-10">
-        <div className="mb-8 max-w-xs">
-          <BranchSelector value={branchId} onChange={setBranchId} dark />
-        </div>
-
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid gap-6 lg:grid-cols-2">
           {branch?.categories.map((cat, i) => {
             const queue = state?.queues.find((q) => q.category_id === cat.id);
             const isActive = !!queue?.current_code;

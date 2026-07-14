@@ -45,10 +45,15 @@ export function createTicket(
   branchId: string,
   categoryId: string,
   partySize: number,
+  room?: string,
 ) {
   return request<Ticket>(`/api/branches/${branchId}/tickets`, {
     method: "POST",
-    body: JSON.stringify({ category_id: categoryId, party_size: partySize }),
+    body: JSON.stringify({
+      category_id: categoryId,
+      party_size: partySize,
+      room: room?.trim() || undefined,
+    }),
   });
 }
 
@@ -74,7 +79,6 @@ export function categoryLabel(id: string) {
   const map: Record<string, string> = {
     a: "A",
     b: "B",
-    c: "C",
   };
   return map[id] ?? id.toUpperCase();
 }

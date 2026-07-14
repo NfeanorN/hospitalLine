@@ -17,6 +17,7 @@ type I18nContextValue = {
   t: (typeof translations)[Locale];
   branchName: (id: string) => string;
   categoryName: (id: string) => string;
+  ticketLabel: (categoryId: string, room?: string) => string;
   peopleLabel: (count: number) => string;
   localeTag: string;
 };
@@ -61,11 +62,19 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       const map: Record<string, string> = {
         a: t.catA,
         b: t.catB,
-        c: t.catC,
       };
       return map[id] ?? id.toUpperCase();
     },
     [t],
+  );
+
+  const ticketLabel = useCallback(
+    (categoryId: string, room?: string) => {
+      const name = categoryName(categoryId);
+      const trimmed = room?.trim();
+      return trimmed ? `${name} — ${t.room} ${trimmed}` : name;
+    },
+    [categoryName, t],
   );
 
   const peopleLabel = useCallback(
@@ -85,10 +94,11 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       t,
       branchName,
       categoryName,
+      ticketLabel,
       peopleLabel,
       localeTag: locale === "kk" ? "kk-KZ" : "ru-RU",
     }),
-    [locale, setLocale, t, branchName, categoryName, peopleLabel],
+    [locale, setLocale, t, branchName, categoryName, ticketLabel, peopleLabel],
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

@@ -19,6 +19,7 @@ export type Ticket = {
   number: number;
   code: string;
   party_size: number;
+  room?: string;
   status: TicketStatus;
   created_at: string;
   called_at?: string;

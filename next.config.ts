@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   assetPrefix: basePath ? `${basePath}/` : undefined,
   trailingSlash: true,
   images: { unoptimized: true },
+  devIndicators: false,
 };
 
 export default nextConfig;

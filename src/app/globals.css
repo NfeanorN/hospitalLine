@@ -107,6 +107,45 @@ body {
   animation: pulse-ring 2s ease-in-out infinite;
 }
 
+.kiosk-hero {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+.kiosk-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(244, 248, 251, 0.88) 45%, rgba(230, 246, 245, 0.94) 100%),
+    radial-gradient(ellipse 70% 60% at 50% 20%, rgba(11, 122, 117, 0.15), transparent);
+  z-index: 1;
+}
+
+.kiosk-hero-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  transform: scale(1.03);
+  filter: saturate(1.05);
+}
+
+.kiosk-hero-content {
+  position: relative;
+  z-index: 2;
+}
+
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.kiosk-float {
+  animation: float-soft 4s ease-in-out infinite;
+}
+
 @media print {
   body {
     background: white;

@@ -43,10 +43,17 @@ export function TicketPrintView({
             </p>
           </div>
           <div className="flex justify-center gap-6 text-sm text-[var(--fg-muted)]">
-            <span>
-              {t.patients}:{" "}
-              <strong className="text-[var(--fg)]">{ticket.party_size}</strong>
-            </span>
+            {ticket.room ? (
+              <span>
+                {t.room}:{" "}
+                <strong className="text-[var(--fg)]">{ticket.room}</strong>
+              </span>
+            ) : (
+              <span>
+                {t.patients}:{" "}
+                <strong className="text-[var(--fg)]">{ticket.party_size}</strong>
+              </span>
+            )}
             <span>
               {t.time}:{" "}
               <strong className="text-[var(--fg)]">

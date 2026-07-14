@@ -12,7 +12,7 @@ import { useI18n } from "@/lib/i18n/context";
 import type { TicketStatusResponse } from "@/lib/types";
 
 export default function TicketClient() {
-  const { t } = useI18n();
+  const { t, ticketLabel } = useI18n();
   const searchParams = useSearchParams();
   const ticketId = searchParams.get("id");
   const [data, setData] = useState<TicketStatusResponse | null>(null);
@@ -44,10 +44,10 @@ export default function TicketClient() {
           <p className="text-4xl">😕</p>
           <p className="mt-4 font-bold text-red-600">{error}</p>
           <Link
-            href="/status"
+            href="/"
             className="mt-5 inline-block rounded-2xl bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-white"
           >
-            {t.toGeneralStatus.replace("← ", "")}
+            {t.backHome}
           </Link>
         </Card>
       </div>
@@ -81,6 +81,10 @@ export default function TicketClient() {
         <Card padding="lg" className="text-center">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--fg-subtle)]">
             {t.yourTicket}
+          </p>
+
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--fg-subtle)]">
+            {ticketLabel(ticket.category_id, ticket.room)}
           </p>
 
           <div className="my-6">
@@ -139,10 +143,10 @@ export default function TicketClient() {
         </p>
 
         <Link
-          href="/status"
+          href="/"
           className="mt-4 block text-center text-sm font-semibold text-[var(--primary)] hover:underline"
         >
-          {t.toGeneralStatus}
+          {t.backHome}
         </Link>
       </main>
     </div>

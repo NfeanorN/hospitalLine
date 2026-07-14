@@ -34,21 +34,12 @@ export default function HomePage() {
       accent: "#7c3aed",
       bg: "linear-gradient(135deg, #f0ebff 0%, #e4dbfc 100%)",
     },
-    {
-      href: "/status",
-      title: t.moduleStatus,
-      desc: t.moduleStatusDesc,
-      icon: "📱",
-      accent: "#d97706",
-      bg: "linear-gradient(135deg, #fef6e8 0%, #fdecd0 100%)",
-    },
   ];
 
   const steps = [
     { num: "01", text: t.step1 },
     { num: "02", text: t.step2 },
     { num: "03", text: t.step3 },
-    { num: "04", text: t.step4 },
   ];
 
   return (
@@ -73,7 +64,7 @@ export default function HomePage() {
           </p>
         </header>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {modules.map((item, i) => (
             <Link
               key={item.href}
@@ -103,7 +94,7 @@ export default function HomePage() {
 
         <Card className="mt-10" padding="lg">
           <h3 className="text-lg font-extrabold text-[var(--fg)]">{t.howItWorks}</h3>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
             {steps.map((step) => (
               <div
                 key={step.num}
