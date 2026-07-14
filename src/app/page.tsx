@@ -1,64 +1,128 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import Link from "next/link";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { Logo } from "@/components/Logo";
+import { Card } from "@/components/ui/Card";
+import { useI18n } from "@/lib/i18n/context";
+
+export default function HomePage() {
+  const { t } = useI18n();
+
+  const modules = [
+    {
+      href: "/kiosk",
+      title: t.moduleKiosk,
+      desc: t.moduleKioskDesc,
+      icon: "🎫",
+      accent: "#0b7a75",
+      bg: "linear-gradient(135deg, #e6f6f5 0%, #d4f0ef 100%)",
+    },
+    {
+      href: "/staff",
+      title: t.moduleStaff,
+      desc: t.moduleStaffDesc,
+      icon: "👨‍⚕️",
+      accent: "#1d6fd8",
+      bg: "linear-gradient(135deg, #e8f1fd 0%, #d6e6fa 100%)",
+    },
+    {
+      href: "/display",
+      title: t.moduleDisplay,
+      desc: t.moduleDisplayDesc,
+      icon: "📺",
+      accent: "#7c3aed",
+      bg: "linear-gradient(135deg, #f0ebff 0%, #e4dbfc 100%)",
+    },
+    {
+      href: "/status",
+      title: t.moduleStatus,
+      desc: t.moduleStatusDesc,
+      icon: "📱",
+      accent: "#d97706",
+      bg: "linear-gradient(135deg, #fef6e8 0%, #fdecd0 100%)",
+    },
+  ];
+
+  const steps = [
+    { num: "01", text: t.step1 },
+    { num: "02", text: t.step2 },
+    { num: "03", text: t.step3 },
+    { num: "04", text: t.step4 },
+  ];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <div className="app-bg min-h-screen">
+      <main className="mx-auto max-w-6xl px-6 py-10 sm:py-14">
+        <div className="mb-6 flex justify-end">
+          <LanguageSwitcher />
+        </div>
+
+        <header className="mb-14 text-center">
+          <div className="mb-8 flex justify-center">
+            <Logo size="lg" />
+          </div>
+          <h1 className="text-4xl font-extrabold tracking-tight text-[var(--fg)] sm:text-5xl lg:text-6xl">
+            {t.homeTitle1}
+            <span className="block bg-gradient-to-r from-[var(--primary)] to-[var(--accent)] bg-clip-text text-transparent">
+              {t.homeTitle2}
+            </span>
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mx-auto mt-5 max-w-2xl text-lg text-[var(--fg-muted)]">
+            {t.homeSubtitle}
           </p>
+        </header>
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          {modules.map((item, i) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="group animate-fade-up rounded-[var(--radius-xl)] border border-white/80 p-6 shadow-md transition hover:-translate-y-1 hover:shadow-xl"
+              style={{
+                background: item.bg,
+                animationDelay: `${i * 80}ms`,
+              }}
+            >
+              <div className="flex items-start justify-between">
+                <span className="text-4xl">{item.icon}</span>
+                <span
+                  className="rounded-full px-3 py-1 text-xs font-bold text-white"
+                  style={{ backgroundColor: item.accent }}
+                >
+                  {t.open}
+                </span>
+              </div>
+              <h2 className="mt-5 text-2xl font-extrabold text-[var(--fg)]">
+                {item.title}
+              </h2>
+              <p className="mt-2 text-[var(--fg-muted)]">{item.desc}</p>
+            </Link>
+          ))}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+
+        <Card className="mt-10" padding="lg">
+          <h3 className="text-lg font-extrabold text-[var(--fg)]">{t.howItWorks}</h3>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map((step) => (
+              <div
+                key={step.num}
+                className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-5"
+              >
+                <span className="ticket-number text-2xl font-extrabold text-[var(--primary)]">
+                  {step.num}
+                </span>
+                <p className="mt-3 text-sm leading-relaxed text-[var(--fg-muted)]">
+                  {step.text}
+                </p>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <footer className="mt-10 text-center text-sm text-[var(--fg-subtle)]">
+          {t.footer}
+        </footer>
       </main>
     </div>
   );

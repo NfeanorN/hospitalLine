@@ -1,26 +1,114 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f4f8fb;
+  --bg-elevated: #ffffff;
+  --fg: #0c1a2e;
+  --fg-muted: #5b6b82;
+  --fg-subtle: #8a97a8;
+  --primary: #0b7a75;
+  --primary-hover: #096660;
+  --primary-light: #e6f6f5;
+  --accent: #1d6fd8;
+  --accent-light: #e8f1fd;
+  --border: #d8e2ec;
+  --border-strong: #b8c7d6;
+  --shadow-sm: 0 1px 2px rgba(12, 26, 46, 0.04);
+  --shadow-md: 0 8px 24px rgba(12, 26, 46, 0.08);
+  --shadow-lg: 0 20px 48px rgba(12, 26, 46, 0.12);
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --dept-a: #2563eb;
+  --dept-b: #059669;
+  --dept-c: #d97706;
+  --display-bg: #07111f;
+  --display-card: #0f1d32;
+  --success: #059669;
+  --warning: #d97706;
+  --danger: #dc2626;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-manrope), system-ui, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: #b8ebe8;
+  color: var(--fg);
+}
+
+.app-bg {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(11, 122, 117, 0.12), transparent),
+    radial-gradient(ellipse 60% 40% at 100% 0%, rgba(29, 111, 216, 0.08), transparent),
+    var(--bg);
+}
+
+.app-bg-dark {
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 0%, rgba(11, 122, 117, 0.18), transparent),
+    radial-gradient(ellipse 50% 40% at 0% 100%, rgba(29, 111, 216, 0.1), transparent),
+    var(--display-bg);
+}
+
+.ticket-number {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: var(--shadow-md);
+}
+
+.display-glow {
+  text-shadow: 0 0 40px rgba(11, 122, 117, 0.35);
+}
+
+@keyframes pulse-ring {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.5s ease-out both;
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2s ease-in-out infinite;
+}
+
+@media print {
+  body {
+    background: white;
+  }
 }
