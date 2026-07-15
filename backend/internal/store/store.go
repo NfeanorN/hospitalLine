@@ -1,393 +1,402 @@
-package store
-
-import (
-	"fmt"
-	"strings"
-	"sync"
-	"time"
-
-	"hospitalLine/internal/models"
-)
-
-const regCategoryID = "a"
-
-func defaultSettings() models.BranchSettings {
-	return models.BranchSettings{
-		RegWindows: []models.CabinetItem{
-			{ID: "1", Name: "1"},
-			{ID: "2", Name: "2"},
-			{ID: "3", Name: "3"},
-		},
-		LabRooms: []models.CabinetItem{
-			{ID: "205", Name: "205"},
-			{ID: "206", Name: "206"},
-		},
-	}
-}
-
-func normalizeSettings(input models.BranchSettings) models.BranchSettings {
-	defaults := defaultSettings()
-	regWindows := make([]models.CabinetItem, 0, len(input.RegWindows))
-	for _, w := range input.RegWindows {
-		id := strings.TrimSpace(w.ID)
-		name := strings.TrimSpace(w.Name)
-		if id != "" && name != "" {
-			regWindows = append(regWindows, models.CabinetItem{ID: id, Name: name})
-		}
-	}
-	labRooms := make([]models.CabinetItem, 0, len(input.LabRooms))
-	for _, r := range input.LabRooms {
-		id := strings.TrimSpace(r.ID)
-		name := strings.TrimSpace(r.Name)
-		if id != "" && name != "" {
-			labRooms = append(labRooms, models.CabinetItem{ID: id, Name: name})
-		}
-	}
-	if len(regWindows) == 0 {
-		regWindows = defaults.RegWindows
-	}
-	if len(labRooms) == 0 {
-		labRooms = defaults.LabRooms
-	}
-	return models.BranchSettings{RegWindows: regWindows, LabRooms: labRooms}
-}
-
-func slotKey(categoryID, window string) string {
-	if window != "" {
-		return categoryID + ":" + window
-	}
-	return categoryID
-}
-
-type Store struct {
-	mu       sync.RWMutex
-	branches []models.Branch
-	tickets  map[string][]models.Ticket
-	counters map[string]map[string]int
-	current  map[string]map[string]string
-	settings map[string]models.BranchSettings
-}
-
-func New() *Store {
-	branches := []models.Branch{
-		{
-			ID:   "1",
-			Name: "Филиал №1 — Центральный",
-			Categories: []models.Category{
-				{ID: "a", Label: "Регистратура", Color: "#2563eb"},
-				{ID: "b", Label: "Лаборатория", Color: "#ea580c"},
-			},
-		},
-		{
-			ID:   "2",
-			Name: "Филиал №2 — Северный",
-			Categories: []models.Category{
-				{ID: "a", Label: "Регистратура", Color: "#2563eb"},
-				{ID: "b", Label: "Лаборатория", Color: "#ea580c"},
-			},
-		},
-		{
-			ID:   "3",
-			Name: "Филиал №3 — Южный",
-			Categories: []models.Category{
-				{ID: "a", Label: "Регистратура", Color: "#2563eb"},
-				{ID: "b", Label: "Лаборатория", Color: "#ea580c"},
-			},
-		},
-	}
-
-	s := &Store{
-		branches: branches,
-		tickets:  make(map[string][]models.Ticket),
-		counters: make(map[string]map[string]int),
-		current:  make(map[string]map[string]string),
-		settings: make(map[string]models.BranchSettings),
-	}
-
-	for _, b := range branches {
-		s.tickets[b.ID] = []models.Ticket{}
-		s.counters[b.ID] = make(map[string]int)
-		s.current[b.ID] = make(map[string]string)
-		s.settings[b.ID] = defaultSettings()
-		for _, c := range b.Categories {
-			s.counters[b.ID][c.ID] = 0
-			if c.ID != regCategoryID {
-				s.current[b.ID][c.ID] = ""
-			}
-		}
-		s.syncRegWindowsLocked(b.ID)
-	}
-
-	return s
-}
-
-func (s *Store) GetBranches() []models.Branch {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return s.branches
-}
-
-func (s *Store) GetBranch(id string) (*models.Branch, bool) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	for _, b := range s.branches {
-		if b.ID == id {
-			copy := b
-			return &copy, true
-		}
-	}
-	return nil, false
-}
-
-func (s *Store) GetBranchState(branchID string) (*models.BranchState, bool) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	branch, ok := s.findBranch(branchID)
-	if !ok {
-		return nil, false
-	}
-
-	queues := make([]models.QueueState, 0)
-	for _, cat := range branch.Categories {
-		if cat.ID == regCategoryID {
-			settings := s.settings[branchID]
-			for _, w := range settings.RegWindows {
-				queues = append(queues, s.queueStateLocked(branchID, cat.ID, w.ID))
-			}
-		} else {
-			queues = append(queues, s.queueStateLocked(branchID, cat.ID, ""))
-		}
-	}
-
-	tickets := append([]models.Ticket(nil), s.tickets[branchID]...)
-	return &models.BranchState{
-		BranchID: branchID,
-		Queues:   queues,
-		Tickets:  tickets,
-	}, true
-}
-
-func (s *Store) CreateTicket(branchID string, categoryID string, partySize int, room string) (*models.Ticket, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	branch, ok := s.findBranch(branchID)
-	if !ok {
-		return nil, fmt.Errorf("branch not found")
-	}
-	if !s.categoryExists(branch, categoryID) {
-		return nil, fmt.Errorf("category not found")
-	}
-	if partySize < 1 {
-		partySize = 1
-	}
-	if categoryID == "b" && room == "" {
-		return nil, fmt.Errorf("room required for laboratory")
-	}
-
-	s.counters[branchID][categoryID]++
-	num := s.counters[branchID][categoryID]
-	code := fmt.Sprintf("%s%d", categoryID, num)
-
-	ticket := models.Ticket{
-		ID:         fmt.Sprintf("%s-%s-%d", branchID, categoryID, num),
-		BranchID:   branchID,
-		CategoryID: categoryID,
-		Number:     num,
-		Code:       code,
-		PartySize:  partySize,
-		Room:       room,
-		Status:     models.TicketWaiting,
-		CreatedAt:  time.Now(),
-	}
-
-	s.tickets[branchID] = append(s.tickets[branchID], ticket)
-	return &ticket, nil
-}
-
-func (s *Store) CallNext(branchID, categoryID, window string) (*models.Ticket, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	branch, ok := s.findBranch(branchID)
-	if !ok {
-		return nil, fmt.Errorf("branch not found")
-	}
-	if !s.categoryExists(branch, categoryID) {
-		return nil, fmt.Errorf("category not found")
-	}
-	if categoryID == regCategoryID && window == "" {
-		return nil, fmt.Errorf("window required for registration")
-	}
-
-	key := slotKey(categoryID, window)
-
-	for i := range s.tickets[branchID] {
-		t := &s.tickets[branchID][i]
-		if t.CategoryID == categoryID && t.Status == models.TicketWaiting {
-			now := time.Now()
-			t.Status = models.TicketCalled
-			t.CalledAt = &now
-			t.Window = window
-			s.current[branchID][key] = t.ID
-			copy := *t
-			return &copy, nil
-		}
-	}
-	return nil, fmt.Errorf("no waiting tickets")
-}
-
-func (s *Store) Recall(branchID, categoryID, window string) (*models.Ticket, error) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-
-	key := slotKey(categoryID, window)
-	ticketID, ok := s.current[branchID][key]
-	if !ok || ticketID == "" {
-		return nil, fmt.Errorf("no current ticket")
-	}
-
-	for _, t := range s.tickets[branchID] {
-		if t.ID == ticketID {
-			copy := t
-			return &copy, nil
-		}
-	}
-	return nil, fmt.Errorf("ticket not found")
-}
-
-func (s *Store) RecallByID(branchID, ticketID, categoryID, window string) (*models.Ticket, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	branch, ok := s.findBranch(branchID)
-	if !ok {
-		return nil, fmt.Errorf("branch not found")
-	}
-	if !s.categoryExists(branch, categoryID) {
-		return nil, fmt.Errorf("category not found")
-	}
-	if categoryID == regCategoryID && window == "" {
-		return nil, fmt.Errorf("window required for registration")
-	}
-
-	var found *models.Ticket
-	for i := range s.tickets[branchID] {
-		t := &s.tickets[branchID][i]
-		if t.ID == ticketID {
-			if t.CategoryID != categoryID {
-				return nil, fmt.Errorf("ticket category mismatch")
-			}
-			if t.Status != models.TicketCalled {
-				return nil, fmt.Errorf("ticket not called")
-			}
-			found = t
-			break
-		}
-	}
-	if found == nil {
-		return nil, fmt.Errorf("ticket not found")
-	}
-
-	key := slotKey(categoryID, window)
-	s.current[branchID][key] = ticketID
-	found.Window = window
-
-	copy := *found
-	return &copy, nil
-}
-
-func (s *Store) GetTicket(ticketID string) (*models.Ticket, bool) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-
-	for _, list := range s.tickets {
-		for _, t := range list {
-			if t.ID == ticketID {
-				copy := t
-				return &copy, true
-			}
-		}
-	}
-	return nil, false
-}
-
-func (s *Store) findBranch(id string) (*models.Branch, bool) {
-	for _, b := range s.branches {
-		if b.ID == id {
-			return &b, true
-		}
-	}
-	return nil, false
-}
-
-func (s *Store) categoryExists(branch *models.Branch, categoryID string) bool {
-	for _, c := range branch.Categories {
-		if c.ID == categoryID {
-			return true
-		}
-	}
-	return false
-}
-
-func (s *Store) queueStateLocked(branchID, categoryID, window string) models.QueueState {
-	waiting := 0
-	var currentCode string
-	key := slotKey(categoryID, window)
-	ticketID := s.current[branchID][key]
-
-	for _, t := range s.tickets[branchID] {
-		if t.CategoryID != categoryID {
-			continue
-		}
-		if t.Status == models.TicketWaiting {
-			waiting++
-		}
-		if t.ID == ticketID {
-			currentCode = t.Code
-		}
-	}
-
-	return models.QueueState{
-		CategoryID:    categoryID,
-		Window:        window,
-		CurrentTicket: ticketID,
-		CurrentCode:   currentCode,
-		WaitingCount:  waiting,
-		LastNumber:    s.counters[branchID][categoryID],
-	}
-}
-
-func (s *Store) GetSettings(branchID string) (*models.BranchSettings, bool) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	if _, ok := s.findBranch(branchID); !ok {
-		return nil, false
-	}
-	settings := s.settings[branchID]
-	return &settings, true
-}
-
-func (s *Store) UpdateSettings(branchID string, input models.BranchSettings) (*models.BranchSettings, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if _, ok := s.findBranch(branchID); !ok {
-		return nil, fmt.Errorf("branch not found")
-	}
-
-	settings := normalizeSettings(input)
-	s.settings[branchID] = settings
-	s.syncRegWindowsLocked(branchID)
-	return &settings, nil
-}
-
-func (s *Store) syncRegWindowsLocked(branchID string) {
-	settings := s.settings[branchID]
-	for _, w := range settings.RegWindows {
-		key := slotKey(regCategoryID, w.ID)
-		if _, ok := s.current[branchID][key]; !ok {
-			s.current[branchID][key] = ""
-		}
-	}
-}
+package store
+
+import (
+	"fmt"
+	"strings"
+	"sync"
+	"time"
+
+	"hospitalLine/internal/models"
+)
+
+const regCategoryID = "a"
+
+func defaultSettings() models.BranchSettings {
+	return models.BranchSettings{
+		RegWindows: []models.CabinetItem{
+			{ID: "1", Name: "1"},
+			{ID: "2", Name: "2"},
+			{ID: "3", Name: "3"},
+		},
+		LabRooms: []models.CabinetItem{
+			{ID: "205", Name: "205"},
+			{ID: "206", Name: "206"},
+		},
+	}
+}
+
+func normalizeSettings(input models.BranchSettings) models.BranchSettings {
+	defaults := defaultSettings()
+	regWindows := make([]models.CabinetItem, 0, len(input.RegWindows))
+	for _, w := range input.RegWindows {
+		id := strings.TrimSpace(w.ID)
+		name := strings.TrimSpace(w.Name)
+		if id != "" && name != "" {
+			regWindows = append(regWindows, models.CabinetItem{ID: id, Name: name})
+		}
+	}
+	labRooms := make([]models.CabinetItem, 0, len(input.LabRooms))
+	for _, r := range input.LabRooms {
+		id := strings.TrimSpace(r.ID)
+		name := strings.TrimSpace(r.Name)
+		if id != "" && name != "" {
+			labRooms = append(labRooms, models.CabinetItem{ID: id, Name: name})
+		}
+	}
+	if len(regWindows) == 0 {
+		regWindows = defaults.RegWindows
+	}
+	if len(labRooms) == 0 {
+		labRooms = defaults.LabRooms
+	}
+	return models.BranchSettings{RegWindows: regWindows, LabRooms: labRooms}
+}
+
+func slotKey(categoryID, window string) string {
+	if window != "" {
+		return categoryID + ":" + window
+	}
+	return categoryID
+}
+
+type Store struct {
+	mu       sync.RWMutex
+	branches []models.Branch
+	tickets  map[string][]models.Ticket
+	counters map[string]map[string]int
+	current  map[string]map[string]string
+	settings map[string]models.BranchSettings
+}
+
+func New() *Store {
+	branches := []models.Branch{
+		{
+			ID:   "1",
+			Name: "Филиал №1 — Центральный",
+			Categories: []models.Category{
+				{ID: "a", Label: "Регистратура", Color: "#2563eb"},
+				{ID: "b", Label: "Лаборатория", Color: "#ea580c"},
+			},
+		},
+		{
+			ID:   "2",
+			Name: "Филиал №2 — Северный",
+			Categories: []models.Category{
+				{ID: "a", Label: "Регистратура", Color: "#2563eb"},
+				{ID: "b", Label: "Лаборатория", Color: "#ea580c"},
+			},
+		},
+		{
+			ID:   "3",
+			Name: "Филиал №3 — Южный",
+			Categories: []models.Category{
+				{ID: "a", Label: "Регистратура", Color: "#2563eb"},
+				{ID: "b", Label: "Лаборатория", Color: "#ea580c"},
+			},
+		},
+	}
+
+	s := &Store{
+		branches: branches,
+		tickets:  make(map[string][]models.Ticket),
+		counters: make(map[string]map[string]int),
+		current:  make(map[string]map[string]string),
+		settings: make(map[string]models.BranchSettings),
+	}
+
+	for _, b := range branches {
+		s.tickets[b.ID] = []models.Ticket{}
+		s.counters[b.ID] = make(map[string]int)
+		s.current[b.ID] = make(map[string]string)
+		s.settings[b.ID] = defaultSettings()
+		for _, c := range b.Categories {
+			s.counters[b.ID][c.ID] = 0
+			if c.ID != regCategoryID {
+				s.current[b.ID][c.ID] = ""
+			}
+		}
+		s.syncRegWindowsLocked(b.ID)
+	}
+
+	s.loadFromDisk()
+
+	return s
+}
+
+func (s *Store) GetBranches() []models.Branch {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.branches
+}
+
+func (s *Store) GetBranch(id string) (*models.Branch, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, b := range s.branches {
+		if b.ID == id {
+			copy := b
+			return &copy, true
+		}
+	}
+	return nil, false
+}
+
+func (s *Store) GetBranchState(branchID string) (*models.BranchState, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	branch, ok := s.findBranch(branchID)
+	if !ok {
+		return nil, false
+	}
+
+	queues := make([]models.QueueState, 0)
+	for _, cat := range branch.Categories {
+		if cat.ID == regCategoryID {
+			settings := s.settings[branchID]
+			for _, w := range settings.RegWindows {
+				queues = append(queues, s.queueStateLocked(branchID, cat.ID, w.ID))
+			}
+		} else {
+			queues = append(queues, s.queueStateLocked(branchID, cat.ID, ""))
+		}
+	}
+
+	tickets := append([]models.Ticket(nil), s.tickets[branchID]...)
+	if tickets == nil {
+		tickets = []models.Ticket{}
+	}
+	return &models.BranchState{
+		BranchID: branchID,
+		Queues:   queues,
+		Tickets:  tickets,
+	}, true
+}
+
+func (s *Store) CreateTicket(branchID string, categoryID string, partySize int, room string) (*models.Ticket, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	branch, ok := s.findBranch(branchID)
+	if !ok {
+		return nil, fmt.Errorf("branch not found")
+	}
+	if !s.categoryExists(branch, categoryID) {
+		return nil, fmt.Errorf("category not found")
+	}
+	if partySize < 1 {
+		partySize = 1
+	}
+	if categoryID == "b" && room == "" {
+		return nil, fmt.Errorf("room required for laboratory")
+	}
+
+	s.counters[branchID][categoryID]++
+	num := s.counters[branchID][categoryID]
+	code := fmt.Sprintf("%s%d", categoryID, num)
+
+	ticket := models.Ticket{
+		ID:         fmt.Sprintf("%s-%s-%d", branchID, categoryID, num),
+		BranchID:   branchID,
+		CategoryID: categoryID,
+		Number:     num,
+		Code:       code,
+		PartySize:  partySize,
+		Room:       room,
+		Status:     models.TicketWaiting,
+		CreatedAt:  time.Now(),
+	}
+
+	s.tickets[branchID] = append(s.tickets[branchID], ticket)
+	s.persist()
+	return &ticket, nil
+}
+
+func (s *Store) CallNext(branchID, categoryID, window string) (*models.Ticket, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	branch, ok := s.findBranch(branchID)
+	if !ok {
+		return nil, fmt.Errorf("branch not found")
+	}
+	if !s.categoryExists(branch, categoryID) {
+		return nil, fmt.Errorf("category not found")
+	}
+	if categoryID == regCategoryID && window == "" {
+		return nil, fmt.Errorf("window required for registration")
+	}
+
+	key := slotKey(categoryID, window)
+
+	for i := range s.tickets[branchID] {
+		t := &s.tickets[branchID][i]
+		if t.CategoryID == categoryID && t.Status == models.TicketWaiting {
+			now := time.Now()
+			t.Status = models.TicketCalled
+			t.CalledAt = &now
+			t.Window = window
+			s.current[branchID][key] = t.ID
+			copy := *t
+			s.persist()
+			return &copy, nil
+		}
+	}
+	return nil, fmt.Errorf("no waiting tickets")
+}
+
+func (s *Store) Recall(branchID, categoryID, window string) (*models.Ticket, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	key := slotKey(categoryID, window)
+	ticketID, ok := s.current[branchID][key]
+	if !ok || ticketID == "" {
+		return nil, fmt.Errorf("no current ticket")
+	}
+
+	for _, t := range s.tickets[branchID] {
+		if t.ID == ticketID {
+			copy := t
+			return &copy, nil
+		}
+	}
+	return nil, fmt.Errorf("ticket not found")
+}
+
+func (s *Store) RecallByID(branchID, ticketID, categoryID, window string) (*models.Ticket, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	branch, ok := s.findBranch(branchID)
+	if !ok {
+		return nil, fmt.Errorf("branch not found")
+	}
+	if !s.categoryExists(branch, categoryID) {
+		return nil, fmt.Errorf("category not found")
+	}
+	if categoryID == regCategoryID && window == "" {
+		return nil, fmt.Errorf("window required for registration")
+	}
+
+	var found *models.Ticket
+	for i := range s.tickets[branchID] {
+		t := &s.tickets[branchID][i]
+		if t.ID == ticketID {
+			if t.CategoryID != categoryID {
+				return nil, fmt.Errorf("ticket category mismatch")
+			}
+			if t.Status != models.TicketCalled {
+				return nil, fmt.Errorf("ticket not called")
+			}
+			found = t
+			break
+		}
+	}
+	if found == nil {
+		return nil, fmt.Errorf("ticket not found")
+	}
+
+	key := slotKey(categoryID, window)
+	s.current[branchID][key] = ticketID
+	found.Window = window
+
+	copy := *found
+	s.persist()
+	return &copy, nil
+}
+
+func (s *Store) GetTicket(ticketID string) (*models.Ticket, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	for _, list := range s.tickets {
+		for _, t := range list {
+			if t.ID == ticketID {
+				copy := t
+				return &copy, true
+			}
+		}
+	}
+	return nil, false
+}
+
+func (s *Store) findBranch(id string) (*models.Branch, bool) {
+	for _, b := range s.branches {
+		if b.ID == id {
+			return &b, true
+		}
+	}
+	return nil, false
+}
+
+func (s *Store) categoryExists(branch *models.Branch, categoryID string) bool {
+	for _, c := range branch.Categories {
+		if c.ID == categoryID {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Store) queueStateLocked(branchID, categoryID, window string) models.QueueState {
+	waiting := 0
+	var currentCode string
+	key := slotKey(categoryID, window)
+	ticketID := s.current[branchID][key]
+
+	for _, t := range s.tickets[branchID] {
+		if t.CategoryID != categoryID {
+			continue
+		}
+		if t.Status == models.TicketWaiting {
+			waiting++
+		}
+		if t.ID == ticketID {
+			currentCode = t.Code
+		}
+	}
+
+	return models.QueueState{
+		CategoryID:    categoryID,
+		Window:        window,
+		CurrentTicket: ticketID,
+		CurrentCode:   currentCode,
+		WaitingCount:  waiting,
+		LastNumber:    s.counters[branchID][categoryID],
+	}
+}
+
+func (s *Store) GetSettings(branchID string) (*models.BranchSettings, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if _, ok := s.findBranch(branchID); !ok {
+		return nil, false
+	}
+	settings := s.settings[branchID]
+	return &settings, true
+}
+
+func (s *Store) UpdateSettings(branchID string, input models.BranchSettings) (*models.BranchSettings, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if _, ok := s.findBranch(branchID); !ok {
+		return nil, fmt.Errorf("branch not found")
+	}
+
+	settings := normalizeSettings(input)
+	s.settings[branchID] = settings
+	s.syncRegWindowsLocked(branchID)
+	s.persist()
+	return &settings, nil
+}
+
+func (s *Store) syncRegWindowsLocked(branchID string) {
+	settings := s.settings[branchID]
+	for _, w := range settings.RegWindows {
+		key := slotKey(regCategoryID, w.ID)
+		if _, ok := s.current[branchID][key]; !ok {
+			s.current[branchID][key] = ""
+		}
+	}
+}

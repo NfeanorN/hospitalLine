@@ -14,9 +14,21 @@ export function useBranchState(branchId: string) {
       const data = await getBranchState(branchId);
       setState(data);
       setError(null);
-      if (isOfflineMode()) setConnected(true);
+      if (
+        isOfflineMode() ||
+        (typeof window !== "undefined" &&
+          window.location.hostname.endsWith("github.io"))
+      ) {
+        setConnected(true);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load state");
+      if (
+        typeof window !== "undefined" &&
+        window.location.hostname.endsWith("github.io")
+      ) {
+        setConnected(false);
+      }
     }
   }, [branchId]);
 
