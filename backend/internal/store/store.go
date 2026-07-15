@@ -135,12 +135,13 @@ func slotKey(categoryID, window string) string {
 }
 
 type Store struct {
-	mu       sync.RWMutex
-	branches []models.Branch
-	tickets  map[string][]models.Ticket
-	counters map[string]map[string]int
-	current  map[string]map[string]string
-	settings map[string]models.BranchSettings
+	mu             sync.RWMutex
+	branches       []models.Branch
+	tickets        map[string][]models.Ticket
+	counters       map[string]map[string]int
+	current        map[string]map[string]string
+	settings       map[string]models.BranchSettings
+	lastQueueReset string
 }
 
 func New() *Store {
