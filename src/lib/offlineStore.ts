@@ -2,7 +2,9 @@ import {
   DEFAULT_BRANCH,
   DEFAULT_BRANCH_ID,
   LAB_CATEGORY_ID,
+  REG_CATEGORY_ID,
 } from "./constants";
+import { loadSettings } from "./settings";
 import type {
   Branch,
   BranchState,
@@ -19,12 +21,23 @@ type StoreData = {
   current: Record<string, Record<string, string>>;
 };
 
+function slotKey(categoryId: string, window?: string) {
+  return window ? `${categoryId}:${window}` : categoryId;
+}
+
 function emptyStore(): StoreData {
+  const settings = loadSettings();
   const branchCounters: Record<string, number> = {};
   const branchCurrent: Record<string, string> = {};
   for (const cat of DEFAULT_BRANCH.categories) {
     branchCounters[cat.id] = 0;
-    branchCurrent[cat.id] = "";
+    if (cat.id === REG_CATEGORY_ID) {
+      for (const w of settings.reg_windows) {
+        branchCurrent[slotKey(cat.id, w.id)] = "";
+      }
+    } else {
+      branchCurrent[cat.id] = "";
+    }
   }
   return {
     tickets: { [DEFAULT_BRANCH_ID]: [] },
@@ -34,13 +47,27 @@ function emptyStore(): StoreData {
 }
 
 function load(): StoreData {
-  if (typeof window === "undefined") return emptyStore();
+  const base = emptyStore();
+  if (typeof window === "undefined") return base;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return emptyStore();
-    return { ...emptyStore(), ...JSON.parse(raw) };
+    if (!raw) return base;
+    const parsed = JSON.parse(raw) as Partial<StoreData>;
+
+    for (const branchId of Object.keys(base.current)) {
+      base.current[branchId] = {
+        ...base.current[branchId],
+        ...(parsed.current?.[branchId] ?? {}),
+      };
+    }
+
+    return {
+      tickets: { ...base.tickets, ...(parsed.tickets ?? {}) },
+      counters: { ...base.counters, ...(parsed.counters ?? {}) },
+      current: base.current,
+    };
   } catch {
-    return emptyStore();
+    return base;
   }
 }
 
@@ -50,10 +77,16 @@ function save(data: StoreData) {
   window.dispatchEvent(new Event("hospitalline-update"));
 }
 
-function queueState(data: StoreData, branchId: string, categoryId: string): QueueState {
+function queueState(
+  data: StoreData,
+  branchId: string,
+  categoryId: string,
+  window?: string,
+): QueueState {
   let waiting = 0;
   let currentCode = "";
-  const ticketId = data.current[branchId]?.[categoryId] ?? "";
+  const key = slotKey(categoryId, window);
+  const ticketId = data.current[branchId]?.[key] ?? "";
 
   for (const t of data.tickets[branchId] ?? []) {
     if (t.category_id !== categoryId) continue;
@@ -63,6 +96,7 @@ function queueState(data: StoreData, branchId: string, categoryId: string): Queu
 
   return {
     category_id: categoryId,
+    window,
     current_ticket: ticketId,
     current_code: currentCode,
     waiting_count: waiting,
@@ -76,9 +110,17 @@ export function offlineGetBranches(): Branch[] {
 
 export function offlineGetBranchState(branchId: string): BranchState {
   const data = load();
-  const queues = DEFAULT_BRANCH.categories.map((c) =>
-    queueState(data, branchId, c.id),
-  );
+  const settings = loadSettings(branchId);
+  const queues: QueueState[] = [];
+  for (const cat of DEFAULT_BRANCH.categories) {
+    if (cat.id === REG_CATEGORY_ID) {
+      for (const w of settings.reg_windows) {
+        queues.push(queueState(data, branchId, cat.id, w.id));
+      }
+    } else {
+      queues.push(queueState(data, branchId, cat.id));
+    }
+  }
   return {
     branch_id: branchId,
     queues,
@@ -122,7 +164,15 @@ export function offlineCreateTicket(
   return ticket;
 }
 
-export function offlineCallNext(branchId: string, categoryId: string): Ticket {
+export function offlineCallNext(
+  branchId: string,
+  categoryId: string,
+  window?: string,
+): Ticket {
+  if (categoryId === REG_CATEGORY_ID && !window) {
+    throw new Error("window required for registration");
+  }
+
   const data = load();
   const list = data.tickets[branchId] ?? [];
   const idx = list.findIndex(
@@ -131,19 +181,45 @@ export function offlineCallNext(branchId: string, categoryId: string): Ticket {
   if (idx === -1) throw new Error("no waiting tickets");
 
   const now = new Date().toISOString();
-  list[idx] = { ...list[idx], status: "called", called_at: now };
+  list[idx] = {
+    ...list[idx],
+    status: "called",
+    called_at: now,
+    window,
+  };
   data.current[branchId] ??= {};
-  data.current[branchId][categoryId] = list[idx].id;
+  data.current[branchId][slotKey(categoryId, window)] = list[idx].id;
   save(data);
   return list[idx];
 }
 
-export function offlineRecall(branchId: string, categoryId: string): Ticket {
+export function offlineRecall(
+  branchId: string,
+  categoryId: string,
+  window?: string,
+  ticketId?: string,
+): Ticket {
   const data = load();
-  const ticketId = data.current[branchId]?.[categoryId];
-  if (!ticketId) throw new Error("no current ticket");
 
-  const ticket = (data.tickets[branchId] ?? []).find((t) => t.id === ticketId);
+  if (ticketId) {
+    const list = data.tickets[branchId] ?? [];
+    const ticket = list.find((t) => t.id === ticketId);
+    if (!ticket) throw new Error("ticket not found");
+    if (ticket.category_id !== categoryId) throw new Error("ticket category mismatch");
+    if (ticket.status !== "called") throw new Error("ticket not called");
+
+    data.current[branchId] ??= {};
+    data.current[branchId][slotKey(categoryId, window)] = ticketId;
+    const idx = list.findIndex((t) => t.id === ticketId);
+    list[idx] = { ...ticket, window };
+    save(data);
+    return list[idx];
+  }
+
+  const currentId = data.current[branchId]?.[slotKey(categoryId, window)];
+  if (!currentId) throw new Error("no current ticket");
+
+  const ticket = (data.tickets[branchId] ?? []).find((t) => t.id === currentId);
   if (!ticket) throw new Error("ticket not found");
   return ticket;
 }

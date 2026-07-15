@@ -20,6 +20,7 @@ export type Ticket = {
   code: string;
   party_size: number;
   room?: string;
+  window?: string;
   status: TicketStatus;
   created_at: string;
   called_at?: string;
@@ -27,6 +28,7 @@ export type Ticket = {
 
 export type QueueState = {
   category_id: string;
+  window?: string;
   current_ticket: string;
   current_code: string;
   waiting_count: number;
@@ -50,4 +52,14 @@ export type TicketStatusResponse = {
   position: number;
   ahead: number;
   queues: QueueState[];
+};
+
+export type CabinetItem = {
+  id: string;
+  name: string;
+};
+
+export type BranchSettings = {
+  reg_windows: CabinetItem[];
+  lab_rooms: CabinetItem[];
 };

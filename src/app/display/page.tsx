@@ -7,18 +7,30 @@ import { Logo } from "@/components/Logo";
 import { TicketNumber } from "@/components/TicketNumber";
 import { useBranch } from "@/hooks/useBranch";
 import { useBranchState } from "@/hooks/useBranchState";
-import { DEFAULT_BRANCH_ID } from "@/lib/constants";
+import { useSettings } from "@/hooks/useSettings";
+import {
+  DEFAULT_BRANCH_ID,
+  LAB_CATEGORY_ID,
+  REG_CATEGORY_ID,
+} from "@/lib/constants";
 import { useI18n } from "@/lib/i18n/context";
 
 export default function DisplayPage() {
   const { t, branchName, categoryName, localeTag } = useI18n();
   const { branch } = useBranch();
   const { state, connected } = useBranchState(DEFAULT_BRANCH_ID);
+  const { regWindows } = useSettings();
 
   const now = new Date().toLocaleTimeString(localeTag, {
     hour: "2-digit",
     minute: "2-digit",
   });
+
+  const regCat = branch?.categories.find((c) => c.id === REG_CATEGORY_ID);
+  const labCat = branch?.categories.find((c) => c.id === LAB_CATEGORY_ID);
+  const labQueue = state?.queues.find(
+    (q) => q.category_id === LAB_CATEGORY_ID && !q.window,
+  );
 
   return (
     <div className="app-bg-dark min-h-screen text-white">
@@ -42,71 +54,96 @@ export default function DisplayPage() {
         </div>
       </header>
 
-      <div className="px-6 py-6 lg:px-10">
-        <div className="grid gap-6 lg:grid-cols-2">
-          {branch?.categories.map((cat, i) => {
-            const queue = state?.queues.find((q) => q.category_id === cat.id);
-            const isActive = !!queue?.current_code;
-
-            return (
-              <section
-                key={cat.id}
-                className="animate-fade-up relative overflow-hidden rounded-[var(--radius-xl)] border border-white/8 p-8 lg:p-10"
-                style={{
-                  background: `linear-gradient(160deg, ${cat.color}18 0%, var(--display-card) 50%)`,
-                  animationDelay: `${i * 100}ms`,
-                }}
-              >
-                {isActive && (
+      <div className="space-y-6 px-6 py-6 lg:px-10">
+        {regCat && (
+          <section className="rounded-[var(--radius-xl)] border border-white/8 bg-[var(--display-card)] p-6 lg:p-8">
+            <p
+              className="text-sm font-bold uppercase tracking-[0.2em]"
+              style={{ color: regCat.color }}
+            >
+              {categoryName(REG_CATEGORY_ID)}
+            </p>
+            <div
+              className="mt-6 grid gap-4"
+              style={{
+                gridTemplateColumns: `repeat(${Math.min(regWindows.length, 4)}, minmax(0, 1fr))`,
+              }}
+            >
+              {regWindows.map((win) => {
+                const queue = state?.queues.find(
+                  (q) => q.category_id === REG_CATEGORY_ID && q.window === win.id,
+                );
+                const active = !!queue?.current_code;
+                return (
                   <div
-                    className="absolute inset-0 animate-pulse-ring opacity-20"
+                    key={win.id}
+                    className="relative overflow-hidden rounded-2xl border border-white/8 p-6"
                     style={{
-                      background: `radial-gradient(circle at 50% 60%, ${cat.color}40, transparent 70%)`,
+                      background: active
+                        ? `linear-gradient(160deg, ${regCat.color}22 0%, transparent 70%)`
+                        : undefined,
                     }}
-                  />
-                )}
-
-                <div className="relative">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: cat.color }}
-                    />
-                    <p
-                      className="text-sm font-bold uppercase tracking-[0.2em]"
-                      style={{ color: cat.color }}
-                    >
-                      {categoryName(cat.id)}
+                  >
+                    <p className="text-xs font-bold uppercase tracking-wider text-white/40">
+                      {win.name}
                     </p>
+                    <div className="mt-4">
+                      <TicketNumber
+                        code={queue?.current_code ?? ""}
+                        size="lg"
+                        dark
+                        label={t.nowCalling}
+                      />
+                    </div>
                   </div>
+                );
+              })}
+            </div>
+            <p className="mt-4 text-center text-sm text-white/40">
+              {t.waiting}:{" "}
+              <span className="ticket-number font-bold text-white/70">
+                {state?.queues.find((q) => q.category_id === REG_CATEGORY_ID)?.waiting_count ?? 0}
+              </span>
+            </p>
+          </section>
+        )}
 
-                  <div className="mt-10">
-                    <TicketNumber
-                      code={queue?.current_code ?? ""}
-                      size="hero"
-                      dark
-                      label={t.nowCalling}
-                    />
-                  </div>
+        {labCat && (
+          <section
+            className="relative overflow-hidden rounded-[var(--radius-xl)] border border-white/8 p-8 lg:p-10"
+            style={{
+              background: `linear-gradient(160deg, ${labCat.color}18 0%, var(--display-card) 50%)`,
+            }}
+          >
+            <p
+              className="text-sm font-bold uppercase tracking-[0.2em]"
+              style={{ color: labCat.color }}
+            >
+              {categoryName(LAB_CATEGORY_ID)}
+            </p>
+            <div className="mt-8">
+              <TicketNumber
+                code={labQueue?.current_code ?? ""}
+                size="hero"
+                dark
+                label={t.nowCalling}
+              />
+            </div>
+            <p className="mt-6 text-center text-sm text-white/40">
+              {t.waiting}:{" "}
+              <span className="ticket-number font-bold text-white/70">
+                {labQueue?.waiting_count ?? 0}
+              </span>
+            </p>
+          </section>
+        )}
 
-                  <p className="mt-8 text-center text-sm text-white/40">
-                    {t.waiting}:{" "}
-                    <span className="ticket-number font-bold text-white/70">
-                      {queue?.waiting_count ?? 0}
-                    </span>
-                  </p>
-                </div>
-              </section>
-            );
-          })}
-        </div>
-
-        <div className="mt-8 rounded-[var(--radius-xl)] border border-white/8 bg-[var(--display-card)] p-6">
+        <div className="rounded-[var(--radius-xl)] border border-white/8 bg-[var(--display-card)] p-6">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/35">
             {t.recentTickets}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            {state?.tickets
+            {(state?.tickets ?? [])
               .slice()
               .reverse()
               .slice(0, 16)
@@ -124,7 +161,7 @@ export default function DisplayPage() {
                   {ticket.code.toUpperCase()}
                 </span>
               ))}
-            {!state?.tickets.length && (
+            {!(state?.tickets ?? []).length && (
               <span className="text-sm text-white/30">{t.queueEmpty}</span>
             )}
           </div>

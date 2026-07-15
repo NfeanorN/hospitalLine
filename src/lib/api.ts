@@ -6,8 +6,10 @@ import {
   offlineGetTicketStatus,
   offlineRecall,
 } from "./offlineStore";
+import { loadSettings, saveSettingsLocal } from "./settings";
 import type {
   Branch,
+  BranchSettings,
   BranchState,
   Ticket,
   TicketStatusResponse,
@@ -109,25 +111,34 @@ export function createTicket(
   );
 }
 
-export function callNext(branchId: string, categoryId: string) {
+export function callNext(branchId: string, categoryId: string, window?: string) {
   return withFallback(
     () =>
       request<Ticket>(`/api/branches/${branchId}/call`, {
         method: "POST",
-        body: JSON.stringify({ category_id: categoryId }),
+        body: JSON.stringify({ category_id: categoryId, window: window || undefined }),
       }),
-    () => offlineCallNext(branchId, categoryId),
+    () => offlineCallNext(branchId, categoryId, window),
   );
 }
 
-export function recallTicket(branchId: string, categoryId: string) {
+export function recallTicket(
+  branchId: string,
+  categoryId: string,
+  window?: string,
+  ticketId?: string,
+) {
   return withFallback(
     () =>
       request<Ticket>(`/api/branches/${branchId}/recall`, {
         method: "POST",
-        body: JSON.stringify({ category_id: categoryId }),
+        body: JSON.stringify({
+          category_id: categoryId,
+          window: window || undefined,
+          ticket_id: ticketId || undefined,
+        }),
       }),
-    () => offlineRecall(branchId, categoryId),
+    () => offlineRecall(branchId, categoryId, window, ticketId),
   );
 }
 
@@ -135,6 +146,24 @@ export function getTicketStatus(ticketId: string) {
   return withFallback(
     () => request<TicketStatusResponse>(`/api/tickets/${ticketId}`),
     () => offlineGetTicketStatus(ticketId),
+  );
+}
+
+export function getSettings(branchId: string) {
+  return withFallback(
+    () => request<BranchSettings>(`/api/branches/${branchId}/settings`),
+    () => loadSettings(branchId),
+  );
+}
+
+export function saveSettings(branchId: string, settings: BranchSettings) {
+  return withFallback(
+    () =>
+      request<BranchSettings>(`/api/branches/${branchId}/settings`, {
+        method: "PUT",
+        body: JSON.stringify(settings),
+      }),
+    () => saveSettingsLocal(settings, branchId),
   );
 }
 

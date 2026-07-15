@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -43,12 +42,6 @@ export default function TicketClient() {
         <Card className="max-w-sm">
           <p className="text-4xl">😕</p>
           <p className="mt-4 font-bold text-red-600">{error}</p>
-          <Link
-            href="/"
-            className="mt-5 inline-block rounded-2xl bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-white"
-          >
-            {t.backHome}
-          </Link>
         </Card>
       </div>
     );
@@ -141,13 +134,6 @@ export default function TicketClient() {
         <p className="mt-6 text-center text-xs text-[var(--fg-subtle)]">
           {t.updatesEvery5s}
         </p>
-
-        <Link
-          href="/"
-          className="mt-4 block text-center text-sm font-semibold text-[var(--primary)] hover:underline"
-        >
-          {t.backHome}
-        </Link>
       </main>
     </div>
   );

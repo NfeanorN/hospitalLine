@@ -113,6 +113,13 @@ export default function HomePage() {
 
         <footer className="mt-10 text-center text-sm text-[var(--fg-subtle)]">
           {t.footer}
+          <span className="mx-2">·</span>
+          <Link
+            href="/admin"
+            className="font-semibold text-[var(--primary)] hover:underline"
+          >
+            ⚙ {t.adminLink}
+          </Link>
         </footer>
       </main>
     </div>

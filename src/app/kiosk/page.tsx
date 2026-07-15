@@ -7,11 +7,11 @@ import { TicketPrintView } from "@/components/TicketPrintView";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useBranch } from "@/hooks/useBranch";
+import { useSettings } from "@/hooks/useSettings";
 import { createTicket } from "@/lib/api";
 import {
   DEFAULT_BRANCH_ID,
   LAB_CATEGORY_ID,
-  LAB_ROOM_PRESETS,
   REG_CATEGORY_ID,
 } from "@/lib/constants";
 import { useI18n } from "@/lib/i18n/context";
@@ -70,6 +70,7 @@ const categoryMeta: Record<
 export default function KioskPage() {
   const { t, branchName, categoryName, ticketLabel } = useI18n();
   const { branch } = useBranch();
+  const { labRooms } = useSettings();
   const [view, setView] = useState<View>("main");
   const [room, setRoom] = useState("");
   const [loadingId, setLoadingId] = useState<string | null>(null);
@@ -226,20 +227,20 @@ export default function KioskPage() {
               </div>
 
               <div className="flex flex-wrap justify-center gap-3">
-                {LAB_ROOM_PRESETS.map((preset) => {
-                  const selected = room === preset;
+                {labRooms.map((preset) => {
+                  const selected = room === preset.id;
                   return (
                     <button
-                      key={preset}
+                      key={preset.id}
                       type="button"
-                      onClick={() => setRoom(preset)}
+                      onClick={() => setRoom(preset.id)}
                       className={`min-w-[5.5rem] rounded-2xl border-2 px-6 py-4 text-xl font-extrabold transition-all ${
                         selected
                           ? "border-[var(--primary)] bg-[var(--primary-light)] text-[var(--primary)] shadow-md"
                           : "border-[var(--border)] bg-white text-[var(--fg)] hover:border-[var(--primary)]/40"
                       }`}
                     >
-                      {preset}
+                      {preset.name}
                     </button>
                   );
                 })}
