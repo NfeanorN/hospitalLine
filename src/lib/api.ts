@@ -19,22 +19,29 @@ const DEFAULT_RENDER_API = "https://hospitalline-api.onrender.com";
 
 let offlineMode = false;
 
-function getApiUrlBase(): string {
-  const fromEnv = process.env.NEXT_PUBLIC_API_URL?.trim();
-  if (fromEnv) return fromEnv.replace(/\/$/, "");
+function isGithubPages() {
+  return (
+    typeof window !== "undefined" &&
+    window.location.hostname.endsWith("github.io")
+  );
+}
 
-  if (typeof window !== "undefined") {
-    const host = window.location.hostname;
-    if (host.endsWith("github.io")) {
-      return DEFAULT_RENDER_API;
-    }
+function getApiUrlBase(): string {
+  // Runtime check first — baked build env may still point to localhost.
+  if (isGithubPages()) {
+    return DEFAULT_RENDER_API;
+  }
+
+  const fromEnv = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (fromEnv && !fromEnv.includes("localhost") && !fromEnv.includes("127.0.0.1")) {
+    return fromEnv.replace(/\/$/, "");
   }
 
   return "http://localhost:8080";
 }
 
 export function isOfflineMode() {
-  return offlineMode;
+  return offlineMode && !isGithubPages();
 }
 
 function shouldSkipNetwork() {
@@ -54,33 +61,54 @@ function shouldSkipNetwork() {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${getApiUrlBase()}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...init?.headers,
-    },
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000);
 
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(body.error ?? "Request failed");
+  try {
+    const res = await fetch(`${getApiUrlBase()}${path}`, {
+      ...init,
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...init?.headers,
+      },
+    });
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({ error: res.statusText }));
+      throw new Error(body.error ?? "Request failed");
+    }
+
+    return res.json();
+  } finally {
+    clearTimeout(timeout);
   }
-
-  return res.json();
 }
 
 async function withFallback<T>(online: () => Promise<T>, offline: () => T): Promise<T> {
-  if (offlineMode || shouldSkipNetwork()) {
+  const forceOnline = isGithubPages();
+
+  if (!forceOnline && (offlineMode || shouldSkipNetwork())) {
     offlineMode = true;
     return offline();
   }
-  try {
-    return await online();
-  } catch {
-    offlineMode = true;
-    return offline();
+
+  for (let attempt = 0; attempt < (forceOnline ? 3 : 1); attempt++) {
+    try {
+      const result = await online();
+      offlineMode = false;
+      return result;
+    } catch (err) {
+      if (!forceOnline) {
+        offlineMode = true;
+        return offline();
+      }
+      if (attempt === 2) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 2000 * (attempt + 1)));
+    }
   }
+
+  throw new Error("Request failed");
 }
 
 export function getApiUrl() {

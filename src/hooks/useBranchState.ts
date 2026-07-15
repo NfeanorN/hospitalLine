@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getBranchState, getWsUrl, isOfflineMode } from "@/lib/api";
-import type { BranchState, WSEvent } from "@/lib/types";
+import { getBranchState, getWsUrl, isOfflineMode } from "@/lib/api";import type { BranchState, WSEvent } from "@/lib/types";
 
 export function useBranchState(branchId: string) {
   const [state, setState] = useState<BranchState | null>(null);
@@ -23,6 +22,16 @@ export function useBranchState(branchId: string) {
 
   useEffect(() => {
     refresh();
+  }, [refresh]);
+
+  useEffect(() => {
+    const isCloud =
+      typeof window !== "undefined" &&
+      window.location.hostname.endsWith("github.io");
+    if (!isCloud) return;
+
+    const timer = setInterval(refresh, 5000);
+    return () => clearInterval(timer);
   }, [refresh]);
 
   useEffect(() => {
