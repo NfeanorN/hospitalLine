@@ -15,9 +15,23 @@ import type {
   TicketStatusResponse,
 } from "./types";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+const DEFAULT_RENDER_API = "https://hospitalline-api.onrender.com";
 
 let offlineMode = false;
+
+function getApiUrlBase(): string {
+  const fromEnv = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (fromEnv) return fromEnv.replace(/\/$/, "");
+
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    if (host.endsWith("github.io")) {
+      return DEFAULT_RENDER_API;
+    }
+  }
+
+  return "http://localhost:8080";
+}
 
 export function isOfflineMode() {
   return offlineMode;
@@ -25,21 +39,22 @@ export function isOfflineMode() {
 
 function shouldSkipNetwork() {
   if (typeof window === "undefined") return false;
-  if (!API_URL) return true;
+  const apiUrl = getApiUrlBase();
+  if (!apiUrl) return true;
   const host = window.location.hostname;
   const apiIsLocal =
-    API_URL.includes("localhost") || API_URL.includes("127.0.0.1");
+    apiUrl.includes("localhost") || apiUrl.includes("127.0.0.1");
   const pageIsLocal = host === "localhost" || host === "127.0.0.1";
   // GitHub Pages + localhost API, or HTTPS page + HTTP API
   if (apiIsLocal && !pageIsLocal) return true;
-  if (window.location.protocol === "https:" && API_URL.startsWith("http://")) {
+  if (window.location.protocol === "https:" && apiUrl.startsWith("http://")) {
     return true;
   }
   return false;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetch(`${getApiUrlBase()}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
@@ -69,11 +84,11 @@ async function withFallback<T>(online: () => Promise<T>, offline: () => T): Prom
 }
 
 export function getApiUrl() {
-  return API_URL;
+  return getApiUrlBase();
 }
 
 export function getWsUrl(branchId: string) {
-  const base = API_URL.replace(/^https/, "wss").replace(/^http/, "ws");
+  const base = getApiUrlBase().replace(/^https/, "wss").replace(/^http/, "ws");
   return `${base}/ws?branch_id=${branchId}`;
 }
 
