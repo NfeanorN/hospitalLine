@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: hospitalline-api
+    runtime: go
+    rootDir: backend
+    buildCommand: go build -o server ./cmd/server
+    startCommand: ./server
+    plan: free
+    healthCheckPath: /health
