@@ -60,6 +60,18 @@ export type CabinetItem = {
 };
 
 export type BranchSettings = {
+  branch_name_kk: string;
+  branch_name_ru: string;
+  cat_reg_kk: string;
+  cat_reg_ru: string;
+  cat_lab_kk: string;
+  cat_lab_ru: string;
+  print_branch_name_kk: string;
+  print_branch_name_ru: string;
+  print_welcome_kk: string;
+  print_welcome_ru: string;
+  print_footer_kk: string;
+  print_footer_ru: string;
   reg_windows: CabinetItem[];
   lab_rooms: CabinetItem[];
 };

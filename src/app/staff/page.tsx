@@ -4,22 +4,26 @@ import Link from "next/link";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
 import { Card } from "@/components/ui/Card";
+import { useSettings } from "@/hooks/useSettings";
 import { useI18n } from "@/lib/i18n/context";
+import { categoryDisplayName } from "@/lib/settings";
+import { REG_CATEGORY_ID, LAB_CATEGORY_ID } from "@/lib/constants";
 
 export default function StaffMenuPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const { settings } = useSettings();
 
   const roles = [
     {
       href: "/staff/reg",
-      title: t.staffRegTitle,
+      title: categoryDisplayName(settings, locale, REG_CATEGORY_ID),
       desc: t.staffRegDesc,
       icon: "📋",
       accent: "#2563eb",
     },
     {
       href: "/staff/lab",
-      title: t.staffLabTitle,
+      title: categoryDisplayName(settings, locale, LAB_CATEGORY_ID),
       desc: t.staffLabDesc,
       icon: "🧪",
       accent: "#ea580c",

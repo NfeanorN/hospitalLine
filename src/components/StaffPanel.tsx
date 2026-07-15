@@ -7,8 +7,10 @@ import { TicketNumber } from "@/components/TicketNumber";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useBranchState } from "@/hooks/useBranchState";
+import { useSettings } from "@/hooks/useSettings";
 import { callNext, recallTicket } from "@/lib/api";
 import { DEFAULT_BRANCH_ID } from "@/lib/constants";
+import { ticketDisplayLabel } from "@/lib/settings";
 import { useI18n } from "@/lib/i18n/context";
 import type { CabinetItem } from "@/lib/types";
 
@@ -27,7 +29,8 @@ export function StaffPanel({
   subtitle,
   windows,
 }: Props) {
-  const { t, ticketLabel } = useI18n();
+  const { t, locale } = useI18n();
+  const { settings } = useSettings();
   const [windowId, setWindowId] = useState(windows?.[0]?.id ?? "");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<"recall" | "next" | string | null>(null);
@@ -178,7 +181,7 @@ export function StaffPanel({
 
             {hasCurrent && currentTicket && (
               <p className="text-lg font-bold text-[var(--fg)]">
-                {ticketLabel(currentTicket.category_id, currentTicket.room)}
+                {ticketDisplayLabel(settings, locale, currentTicket.category_id, currentTicket.room, t.room)}
               </p>
             )}
 

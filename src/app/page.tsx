@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
-import { Card } from "@/components/ui/Card";
 import { useI18n } from "@/lib/i18n/context";
 
 export default function HomePage() {
@@ -34,12 +33,6 @@ export default function HomePage() {
       accent: "#7c3aed",
       bg: "linear-gradient(135deg, #f0ebff 0%, #e4dbfc 100%)",
     },
-  ];
-
-  const steps = [
-    { num: "01", text: t.step1 },
-    { num: "02", text: t.step2 },
-    { num: "03", text: t.step3 },
   ];
 
   return (
@@ -91,25 +84,6 @@ export default function HomePage() {
             </Link>
           ))}
         </div>
-
-        <Card className="mt-10" padding="lg">
-          <h3 className="text-lg font-extrabold text-[var(--fg)]">{t.howItWorks}</h3>
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            {steps.map((step) => (
-              <div
-                key={step.num}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-5"
-              >
-                <span className="ticket-number text-2xl font-extrabold text-[var(--primary)]">
-                  {step.num}
-                </span>
-                <p className="mt-3 text-sm leading-relaxed text-[var(--fg-muted)]">
-                  {step.text}
-                </p>
-              </div>
-            ))}
-          </div>
-        </Card>
 
         <footer className="mt-10 text-center text-sm text-[var(--fg-subtle)]">
           {t.footer}

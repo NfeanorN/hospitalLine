@@ -147,7 +147,293 @@ body {
 }
 
 @media print {
+  html,
   body {
-    background: white;
+    background: white !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
   }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #ticket-print-root,
+  #ticket-print-root * {
+    visibility: visible !important;
+  }
+
+  #ticket-print-root {
+    display: block !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: auto !important;
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 !important;
+    padding: 5mm 4mm !important;
+    color: #000 !important;
+    background: #fff !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+    text-align: center !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    z-index: 99999 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  #ticket-print-root .ticket-slip-branch {
+    display: block !important;
+    font-size: 13pt !important;
+    font-weight: 800 !important;
+    margin: 0 0 3mm !important;
+    padding-bottom: 2mm !important;
+    border-bottom: 1px solid #000 !important;
+  }
+
+  #ticket-print-root .ticket-slip-welcome {
+    font-size: 11pt !important;
+    font-weight: 700 !important;
+    margin: 3mm 0 2mm !important;
+  }
+
+  #ticket-print-root .ticket-slip-dept-badge {
+    display: inline-block !important;
+    font-size: 9pt !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.12em !important;
+    text-transform: uppercase !important;
+    border: 1px solid #000 !important;
+    padding: 1mm 3mm !important;
+    margin: 0 0 3mm !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #000 !important;
+  }
+
+  #ticket-print-root .ticket-slip-number-box {
+    border: 2px solid #000 !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    padding: 4mm 2mm !important;
+    margin: 0 0 3mm !important;
+  }
+
+  #ticket-print-root .ticket-slip-number-label {
+    font-size: 9pt !important;
+    margin: 0 0 2mm !important;
+  }
+
+  #ticket-print-root .ticket-slip-code {
+    font-size: 40pt !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    color: #000 !important;
+    margin: 0 !important;
+  }
+
+  #ticket-print-root .ticket-slip-meta {
+    display: flex !important;
+    justify-content: center !important;
+    gap: 4mm !important;
+    margin: 0 0 3mm !important;
+  }
+
+  #ticket-print-root .ticket-slip-meta-item {
+    font-size: 9pt !important;
+    min-width: 22mm !important;
+  }
+
+  #ticket-print-root .ticket-slip-meta-label {
+    display: block !important;
+    font-size: 7pt !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.06em !important;
+    margin-bottom: 0.5mm !important;
+    opacity: 0.75 !important;
+  }
+
+  #ticket-print-root .ticket-slip-meta-value {
+    display: block !important;
+    font-size: 10pt !important;
+    font-weight: 700 !important;
+  }
+
+  #ticket-print-root .ticket-slip-footer {
+    font-size: 8pt !important;
+    line-height: 1.35 !important;
+    margin: 2mm 0 0 !important;
+    padding-top: 2mm !important;
+    border-top: 1px dashed #666 !important;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+}
+
+#ticket-print-root {
+  display: none;
+}
+
+.ticket-modal-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0b7a75 0%, #15967f 45%, #1d6fd8 100%);
+  padding: 32px 28px 28px;
+  text-align: center;
+  color: #fff;
+}
+
+.ticket-modal-hero-glow {
+  position: absolute;
+  inset: -40% -20% auto;
+  height: 140%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 0%, transparent 65%);
+  pointer-events: none;
+}
+
+.ticket-modal-brand {
+  position: relative;
+  margin: 0 0 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.ticket-modal-branch {
+  position: relative;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.ticket-modal-body {
+  padding: 28px 24px 24px;
+  background: #fff;
+}
+
+.ticket-slip {
+  width: 100%;
+  margin: 0 auto;
+  text-align: center;
+  color: var(--fg);
+}
+
+.ticket-slip-branch {
+  display: none;
+}
+
+.ticket-slip-welcome {
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--fg);
+  letter-spacing: -0.01em;
+}
+
+.ticket-slip-dept-badge {
+  display: inline-block;
+  margin: 0 0 18px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ticket-slip-room {
+  margin: -10px 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+
+.ticket-slip-number-box {
+  margin: 0 auto 20px;
+  max-width: 300px;
+  padding: 24px 20px 20px;
+  border: 2px solid rgba(11, 122, 117, 0.2);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(11, 122, 117, 0.08), transparent),
+    linear-gradient(180deg, #fafdfc 0%, #eef8f6 100%);
+  box-shadow: 0 8px 24px rgba(11, 122, 117, 0.08);
+}
+
+.ticket-slip-number-label {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--fg-subtle);
+}
+
+.ticket-slip-code {
+  margin: 0;
+  font-size: 72px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--primary);
+  text-shadow: 0 2px 0 rgba(11, 122, 117, 0.08);
+}
+
+.ticket-slip-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 300px;
+  margin: 0 auto 18px;
+}
+
+.ticket-slip-meta-item {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.ticket-slip-meta-label {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+
+.ticket-slip-meta-value {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket-slip-footer {
+  margin: 0;
+  padding: 0 8px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg-muted);
+  text-wrap: balance;
+}
+
+.ticket-thermal-preview {
+  width: 100%;
 }

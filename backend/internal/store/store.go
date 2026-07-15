@@ -13,6 +13,18 @@ const regCategoryID = "a"
 
 func defaultSettings() models.BranchSettings {
 	return models.BranchSettings{
+		BranchNameKK: "1-филиал — Орталық",
+		BranchNameRU: "Филиал №1 — Центральный",
+		CatRegKK:     "Тіркеу",
+		CatRegRU:     "Регистратура",
+		CatLabKK:     "Зертхана",
+		CatLabRU:     "Лаборатория",
+		PrintBranchKK: "25 қалалық емхана",
+		PrintBranchRU: "25 городская поликлиника",
+		PrintWelcomeKK: "Қош келдіңіз",
+		PrintWelcomeRU: "Добро пожаловать",
+		PrintFooterKK:  "Күту залындағы экранда шақыруды күтіңіз",
+		PrintFooterRU:  "Ожидайте вызова на экране в зале ожидания",
 		RegWindows: []models.CabinetItem{
 			{ID: "1", Name: "1"},
 			{ID: "2", Name: "2"},
@@ -49,7 +61,70 @@ func normalizeSettings(input models.BranchSettings) models.BranchSettings {
 	if len(labRooms) == 0 {
 		labRooms = defaults.LabRooms
 	}
-	return models.BranchSettings{RegWindows: regWindows, LabRooms: labRooms}
+	branchNameKK := strings.TrimSpace(input.BranchNameKK)
+	if branchNameKK == "" {
+		branchNameKK = defaults.BranchNameKK
+	}
+	branchNameRU := strings.TrimSpace(input.BranchNameRU)
+	if branchNameRU == "" {
+		branchNameRU = defaults.BranchNameRU
+	}
+	catRegKK := strings.TrimSpace(input.CatRegKK)
+	if catRegKK == "" {
+		catRegKK = defaults.CatRegKK
+	}
+	catRegRU := strings.TrimSpace(input.CatRegRU)
+	if catRegRU == "" {
+		catRegRU = defaults.CatRegRU
+	}
+	catLabKK := strings.TrimSpace(input.CatLabKK)
+	if catLabKK == "" {
+		catLabKK = defaults.CatLabKK
+	}
+	catLabRU := strings.TrimSpace(input.CatLabRU)
+	if catLabRU == "" {
+		catLabRU = defaults.CatLabRU
+	}
+	printBranchKK := strings.TrimSpace(input.PrintBranchKK)
+	if printBranchKK == "" {
+		printBranchKK = defaults.PrintBranchKK
+	}
+	printBranchRU := strings.TrimSpace(input.PrintBranchRU)
+	if printBranchRU == "" {
+		printBranchRU = defaults.PrintBranchRU
+	}
+	printWelcomeKK := strings.TrimSpace(input.PrintWelcomeKK)
+	if printWelcomeKK == "" {
+		printWelcomeKK = defaults.PrintWelcomeKK
+	}
+	printWelcomeRU := strings.TrimSpace(input.PrintWelcomeRU)
+	if printWelcomeRU == "" {
+		printWelcomeRU = defaults.PrintWelcomeRU
+	}
+	printFooterKK := strings.TrimSpace(input.PrintFooterKK)
+	if printFooterKK == "" {
+		printFooterKK = defaults.PrintFooterKK
+	}
+	printFooterRU := strings.TrimSpace(input.PrintFooterRU)
+	if printFooterRU == "" {
+		printFooterRU = defaults.PrintFooterRU
+	}
+	return models.BranchSettings{
+		BranchNameKK: branchNameKK,
+		BranchNameRU: branchNameRU,
+		CatRegKK:     catRegKK,
+		CatRegRU:     catRegRU,
+		CatLabKK:     catLabKK,
+		CatLabRU:     catLabRU,
+		PrintBranchKK: printBranchKK,
+		PrintBranchRU: printBranchRU,
+		PrintWelcomeKK: printWelcomeKK,
+		PrintWelcomeRU: printWelcomeRU,
+		PrintFooterKK:  printFooterKK,
+		PrintFooterRU:  printFooterRU,
+		RegWindows:   regWindows,
+		LabRooms:     labRooms,
+	}
 }
 
 func slotKey(categoryID, window string) string {

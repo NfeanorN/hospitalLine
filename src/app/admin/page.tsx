@@ -6,7 +6,8 @@ import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useSettings } from "@/hooks/useSettings";
-import { nextLabRoomId, nextRegWindowId } from "@/lib/settings";
+import { TicketSlip } from "@/components/TicketSlip";
+import { nextLabRoomId, nextRegWindowId, categoryDisplayName, printBranchName, printFooter, printWelcome } from "@/lib/settings";
 import { useI18n } from "@/lib/i18n/context";
 import type { CabinetItem } from "@/lib/types";
 
@@ -65,7 +66,7 @@ function ItemRow({
 }
 
 export default function AdminPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { settings, save, loading } = useSettings();
   const [draft, setDraft] = useState(settings);
   const [busy, setBusy] = useState(false);
@@ -111,6 +112,231 @@ export default function AdminPage() {
           <p className="mt-10 text-[var(--fg-muted)]">{t.loading}</p>
         ) : (
           <div className="mt-8 space-y-6">
+            <Card padding="lg" className="space-y-4">
+              <div>
+                <h2 className="text-xl font-extrabold text-[var(--fg)]">
+                  {t.adminBranchName}
+                </h2>
+                <p className="mt-1 text-sm text-[var(--fg-muted)]">
+                  {t.adminBranchNameDesc}
+                </p>
+              </div>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+                  {t.adminBranchNameKk}
+                </span>
+                <input
+                  type="text"
+                  value={draft.branch_name_kk}
+                  onChange={(e) =>
+                    updateDraft({ ...draft, branch_name_kk: e.target.value })
+                  }
+                  className="rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+                  {t.adminBranchNameRu}
+                </span>
+                <input
+                  type="text"
+                  value={draft.branch_name_ru}
+                  onChange={(e) =>
+                    updateDraft({ ...draft, branch_name_ru: e.target.value })
+                  }
+                  className="rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+                />
+              </label>
+            </Card>
+
+            <Card padding="lg" className="space-y-4">
+              <div>
+                <h2 className="text-xl font-extrabold text-[var(--fg)]">
+                  {t.adminCategories}
+                </h2>
+                <p className="mt-1 text-sm text-[var(--fg-muted)]">
+                  {t.adminCategoriesDesc}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
+                <p className="text-sm font-bold text-[var(--fg)]">{t.adminCategoryReg}</p>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+                    {t.adminBranchNameKk}
+                  </span>
+                  <input
+                    type="text"
+                    value={draft.cat_reg_kk}
+                    onChange={(e) =>
+                      updateDraft({ ...draft, cat_reg_kk: e.target.value })
+                    }
+                    className="rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+                  />
+                </label>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+                    {t.adminBranchNameRu}
+                  </span>
+                  <input
+                    type="text"
+                    value={draft.cat_reg_ru}
+                    onChange={(e) =>
+                      updateDraft({ ...draft, cat_reg_ru: e.target.value })
+                    }
+                    className="rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+                  />
+                </label>
+              </div>
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
+                <p className="text-sm font-bold text-[var(--fg)]">{t.adminCategoryLab}</p>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+                    {t.adminBranchNameKk}
+                  </span>
+                  <input
+                    type="text"
+                    value={draft.cat_lab_kk}
+                    onChange={(e) =>
+                      updateDraft({ ...draft, cat_lab_kk: e.target.value })
+                    }
+                    className="rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+                  />
+                </label>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+                    {t.adminBranchNameRu}
+                  </span>
+                  <input
+                    type="text"
+                    value={draft.cat_lab_ru}
+                    onChange={(e) =>
+                      updateDraft({ ...draft, cat_lab_ru: e.target.value })
+                    }
+                    className="rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+                  />
+                </label>
+              </div>
+            </Card>
+
+            <Card padding="lg" className="space-y-4">
+              <div>
+                <h2 className="text-xl font-extrabold text-[var(--fg)]">
+                  {t.adminPrint}
+                </h2>
+                <p className="mt-1 text-sm text-[var(--fg-muted)]">
+                  {t.adminPrintDesc}
+                </p>
+                <p className="mt-2 text-xs text-[var(--fg-subtle)]">
+                  {t.adminPrintDeptHint}
+                </p>
+              </div>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+                  {t.adminPrintBranch} ({t.adminBranchNameKk})
+                </span>
+                <input
+                  type="text"
+                  value={draft.print_branch_name_kk}
+                  onChange={(e) =>
+                    updateDraft({ ...draft, print_branch_name_kk: e.target.value })
+                  }
+                  className="rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+                  {t.adminPrintBranch} ({t.adminBranchNameRu})
+                </span>
+                <input
+                  type="text"
+                  value={draft.print_branch_name_ru}
+                  onChange={(e) =>
+                    updateDraft({ ...draft, print_branch_name_ru: e.target.value })
+                  }
+                  className="rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+                  {t.adminPrintWelcome} ({t.adminBranchNameKk})
+                </span>
+                <input
+                  type="text"
+                  value={draft.print_welcome_kk}
+                  onChange={(e) =>
+                    updateDraft({ ...draft, print_welcome_kk: e.target.value })
+                  }
+                  className="rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+                  {t.adminPrintWelcome} ({t.adminBranchNameRu})
+                </span>
+                <input
+                  type="text"
+                  value={draft.print_welcome_ru}
+                  onChange={(e) =>
+                    updateDraft({ ...draft, print_welcome_ru: e.target.value })
+                  }
+                  className="rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+                  {t.adminPrintFooter} ({t.adminBranchNameKk})
+                </span>
+                <input
+                  type="text"
+                  value={draft.print_footer_kk}
+                  onChange={(e) =>
+                    updateDraft({ ...draft, print_footer_kk: e.target.value })
+                  }
+                  className="rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+                  {t.adminPrintFooter} ({t.adminBranchNameRu})
+                </span>
+                <input
+                  type="text"
+                  value={draft.print_footer_ru}
+                  onChange={(e) =>
+                    updateDraft({ ...draft, print_footer_ru: e.target.value })
+                  }
+                  className="rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+                />
+              </label>
+
+              <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-white shadow-sm">
+                <p className="border-b border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+                  {t.adminPrintPreview}
+                </p>
+                <div className="ticket-modal-hero !py-5">
+                  <p className="ticket-modal-brand">HospitalLine</p>
+                  <p className="ticket-modal-branch !text-lg">
+                    {printBranchName(draft, locale)}
+                  </p>
+                </div>
+                <div className="ticket-modal-body !py-5">
+                  <TicketSlip
+                    branch={printBranchName(draft, locale)}
+                    welcome={printWelcome(draft, locale)}
+                    department={categoryDisplayName(draft, locale, "a")}
+                    code="A5"
+                    time="14:09"
+                    footer={printFooter(draft, locale)}
+                    yourNumberLabel={t.yourNumber}
+                    patientsLabel={t.patients}
+                    timeLabel={t.time}
+                    partySize={1}
+                  />
+                </div>
+              </div>
+            </Card>
+
             <Card padding="lg" className="space-y-4">
               <div className="flex items-center justify-between gap-4">
                 <div>

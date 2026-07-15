@@ -7,11 +7,14 @@ import { Logo } from "@/components/Logo";
 import { TicketNumber } from "@/components/TicketNumber";
 import { Card } from "@/components/ui/Card";
 import { getTicketStatus } from "@/lib/api";
+import { useSettings } from "@/hooks/useSettings";
+import { ticketDisplayLabel } from "@/lib/settings";
 import { useI18n } from "@/lib/i18n/context";
 import type { TicketStatusResponse } from "@/lib/types";
 
 export default function TicketClient() {
-  const { t, ticketLabel } = useI18n();
+  const { t, locale } = useI18n();
+  const { settings } = useSettings();
   const searchParams = useSearchParams();
   const ticketId = searchParams.get("id");
   const [data, setData] = useState<TicketStatusResponse | null>(null);
@@ -77,7 +80,7 @@ export default function TicketClient() {
           </p>
 
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--fg-subtle)]">
-            {ticketLabel(ticket.category_id, ticket.room)}
+            {ticketDisplayLabel(settings, locale, ticket.category_id, ticket.room, t.room)}
           </p>
 
           <div className="my-6">
