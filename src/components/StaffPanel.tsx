@@ -398,7 +398,6 @@ export function StaffPanel({
               </p>
             )}
 
-            {/* Mobile primary actions */}
             <div className="mt-6 grid gap-3 lg:hidden">
               <button
                 type="button"

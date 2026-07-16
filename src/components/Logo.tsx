@@ -1,10 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { ApplePulseMark } from "@/components/ApplePulseMark";
 import { useI18n } from "@/lib/i18n/context";
-
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 type Props = {
   size?: "sm" | "md" | "lg" | "xl";
@@ -15,10 +13,10 @@ type Props = {
 export function Logo({ size = "md", variant = "light", mark = "cross" }: Props) {
   const { t } = useI18n();
   const sizes = {
-    sm: { icon: 28, text: "text-base", apple: 32 },
-    md: { icon: 36, text: "text-xl", apple: 40 },
-    lg: { icon: 48, text: "text-2xl", apple: 56 },
-    xl: { icon: 64, text: "text-3xl", apple: 72 },
+    sm: { icon: 28, text: "text-base", apple: 28 },
+    md: { icon: 36, text: "text-xl", apple: 36 },
+    lg: { icon: 48, text: "text-2xl", apple: 48 },
+    xl: { icon: 64, text: "text-3xl", apple: 64 },
   };
   const s = sizes[size];
   const isDark = variant === "dark";
@@ -26,15 +24,11 @@ export function Logo({ size = "md", variant = "light", mark = "cross" }: Props) 
   return (
     <Link href="/" className="inline-flex items-center gap-3 group">
       {mark === "apple" ? (
-        <span className="inline-flex items-center justify-center rounded-2xl bg-white/95 p-1.5 shadow-md transition group-hover:scale-105">
-          <Image
-            src={`${basePath}/brand/logo-apple.png`}
-            alt="HospitalLine"
-            width={s.apple}
-            height={s.apple}
-            className="object-contain"
-            priority
-          />
+        <span
+          className="inline-flex items-center justify-center rounded-2xl bg-white p-1.5 shadow-md transition group-hover:scale-105"
+          style={{ color: "var(--primary)" }}
+        >
+          <ApplePulseMark size={s.apple} />
         </span>
       ) : (
         <div

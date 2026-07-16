@@ -28,7 +28,6 @@ function isGithubPages() {
 }
 
 function getApiUrlBase(): string {
-  // Runtime check first — baked build env may still point to localhost.
   if (isGithubPages()) {
     return DEFAULT_RENDER_API;
   }
@@ -53,7 +52,6 @@ function shouldSkipNetwork() {
   const apiIsLocal =
     apiUrl.includes("localhost") || apiUrl.includes("127.0.0.1");
   const pageIsLocal = host === "localhost" || host === "127.0.0.1";
-  // GitHub Pages + localhost API, or HTTPS page + HTTP API
   if (apiIsLocal && !pageIsLocal) return true;
   if (window.location.protocol === "https:" && apiUrl.startsWith("http://")) {
     return true;

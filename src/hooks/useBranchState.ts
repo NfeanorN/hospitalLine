@@ -87,7 +87,6 @@ export function useBranchState(branchId: string) {
             setState(payload.data);
           }
         } catch {
-          /* ignore malformed messages */
         }
       };
     };

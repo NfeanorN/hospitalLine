@@ -241,8 +241,8 @@ body {
   }
 
   #ticket-print-root .ticket-slip-mark {
-    width: 14mm !important;
-    height: 14mm !important;
+    width: 16mm !important;
+    height: 16mm !important;
     margin: 0 auto 3mm !important;
     color: #000 !important;
     display: block !important;
@@ -339,10 +339,11 @@ body {
 
 .ticket-slip-mark {
   display: block;
-  width: 52px;
-  height: 52px;
-  margin: 0 auto 12px;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 14px;
   color: var(--primary);
+  shape-rendering: geometricPrecision;
 }
 
 .ticket-slip-branch {

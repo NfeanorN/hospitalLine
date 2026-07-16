@@ -76,7 +76,6 @@ export default function DisplayPage() {
       </header>
 
       <div className="mx-auto flex max-w-[1600px] flex-col gap-5 px-4 py-5 sm:px-6 lg:px-8">
-        {/* REG: big active calls */}
         {regCat && (
           <section className="rounded-[var(--radius-xl)] border border-[var(--border)] bg-white p-5 shadow-md sm:p-7">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -134,7 +133,6 @@ export default function DisplayPage() {
               </div>
             )}
 
-            {/* All windows — compact board (scales to many) */}
             <div className="mt-6 overflow-hidden rounded-2xl border border-[var(--border)]">
               <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)] border-b border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.2fr)]">
                 <span>{t.window}</span>
@@ -168,7 +166,6 @@ export default function DisplayPage() {
           </section>
         )}
 
-        {/* LAB */}
         {labCat && (
           <section
             className="rounded-[var(--radius-xl)] border border-[var(--border)] bg-white p-6 shadow-md sm:p-8"
