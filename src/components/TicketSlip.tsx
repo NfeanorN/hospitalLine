@@ -27,7 +27,7 @@ export function TicketSlip({
 }: Props) {
   return (
     <div className="ticket-slip">
-      <ApplePulseMark size={72} className="ticket-slip-mark" />
+      <ApplePulseMark size={72} className="ticket-slip-mark" variant="print" />
       <p className="ticket-slip-branch">{branch}</p>
       <p className="ticket-slip-code ticket-number">{code.toUpperCase()}</p>
       <p className="ticket-slip-dept">{department}</p>
