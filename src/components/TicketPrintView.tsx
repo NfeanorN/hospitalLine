@@ -82,7 +82,6 @@ export function TicketPrintView({ ticket, onDone, ahead = 0 }: Props) {
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-black/50">
               HospitalLine
             </p>
-            <p className="mt-1 text-lg font-extrabold text-black">{branch}</p>
           </div>
 
           <div className="ticket-modal-body">

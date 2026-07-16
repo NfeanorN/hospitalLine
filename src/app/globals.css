@@ -244,11 +244,17 @@ body {
     width: 14mm !important;
     height: 14mm !important;
     margin: 0 auto 3mm !important;
-    object-fit: contain !important;
-    /* thermal: solid black mark */
-    filter: grayscale(1) brightness(0) !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
+    color: #000 !important;
+    display: block !important;
+  }
+
+  #ticket-print-root .ticket-slip-mark path[fill] {
+    fill: #000 !important;
+  }
+
+  #ticket-print-root .ticket-slip-mark path[stroke] {
+    stroke: #000 !important;
+    fill: none !important;
   }
 
   #ticket-print-root .ticket-slip-branch {
@@ -333,10 +339,10 @@ body {
 
 .ticket-slip-mark {
   display: block;
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   margin: 0 auto 12px;
-  object-fit: contain;
+  color: var(--primary);
 }
 
 .ticket-slip-branch {
