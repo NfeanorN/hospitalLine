@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useSettings } from "@/hooks/useSettings";
 import { TicketSlip } from "@/components/TicketSlip";
-import { nextLabRoomId, nextRegWindowId, categoryDisplayName, printBranchName, printFooter, printWelcome } from "@/lib/settings";
+import { nextLabRoomId, nextRegWindowId, categoryDisplayName, printBranchName } from "@/lib/settings";
 import { useI18n } from "@/lib/i18n/context";
 import type { CabinetItem } from "@/lib/types";
 
@@ -310,28 +310,20 @@ export default function AdminPage() {
                 />
               </label>
 
-              <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-white shadow-sm">
-                <p className="border-b border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+              <div className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm">
+                <p className="border-b border-black/10 bg-[#f7f7f7] px-4 py-3 text-xs font-bold uppercase tracking-[0.14em] text-black/50">
                   {t.adminPrintPreview}
                 </p>
-                <div className="ticket-modal-hero !py-5">
-                  <p className="ticket-modal-brand">HospitalLine</p>
-                  <p className="ticket-modal-branch !text-lg">
-                    {printBranchName(draft, locale)}
-                  </p>
-                </div>
-                <div className="ticket-modal-body !py-5">
+                <div className="ticket-modal-body !py-6">
                   <TicketSlip
                     branch={printBranchName(draft, locale)}
-                    welcome={printWelcome(draft, locale)}
                     department={categoryDisplayName(draft, locale, "a")}
                     code="A5"
-                    time="14:09"
-                    footer={printFooter(draft, locale)}
-                    yourNumberLabel={t.yourNumber}
-                    patientsLabel={t.patients}
-                    timeLabel={t.time}
-                    partySize={1}
+                    issuedAt="16.07.2026 16:04:05"
+                    aheadLabel={t.aheadOfYou}
+                    aheadValue={0}
+                    issuedLabel={t.ticketIssuedAt}
+                    thanks={t.thankYouVisit}
                   />
                 </div>
               </div>

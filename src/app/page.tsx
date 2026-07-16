@@ -1,9 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
 import { useI18n } from "@/lib/i18n/context";
+
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export default function HomePage() {
   const { t } = useI18n();
@@ -13,81 +16,88 @@ export default function HomePage() {
       href: "/kiosk",
       title: t.moduleKiosk,
       desc: t.moduleKioskDesc,
-      icon: "🎫",
       accent: "#0b7a75",
-      bg: "linear-gradient(135deg, #e6f6f5 0%, #d4f0ef 100%)",
     },
     {
       href: "/staff",
       title: t.moduleStaff,
       desc: t.moduleStaffDesc,
-      icon: "👨‍⚕️",
       accent: "#1d6fd8",
-      bg: "linear-gradient(135deg, #e8f1fd 0%, #d6e6fa 100%)",
     },
     {
       href: "/display",
       title: t.moduleDisplay,
       desc: t.moduleDisplayDesc,
-      icon: "📺",
-      accent: "#7c3aed",
-      bg: "linear-gradient(135deg, #f0ebff 0%, #e4dbfc 100%)",
+      accent: "#0f766e",
     },
   ];
 
+  const heroSrc = `${basePath}/brand/hero-doctor.jpg`;
+
   return (
-    <div className="app-bg min-h-screen">
-      <main className="mx-auto max-w-6xl px-6 py-10 sm:py-14">
-        <div className="mb-6 flex justify-end">
+    <div className="home-shell min-h-screen lg:grid lg:min-h-screen lg:grid-cols-[minmax(320px,0.9fr)_minmax(0,1fr)]">
+      <div
+        className="home-hero-photo relative order-first h-52 w-full sm:h-64 lg:order-none lg:col-start-1 lg:row-start-1 lg:h-auto lg:min-h-screen"
+        aria-hidden
+      >
+        <Image
+          src={heroSrc}
+          alt=""
+          fill
+          priority
+          sizes="(max-width: 1023px) 100vw, 50vw"
+          className="object-cover"
+          style={{ objectPosition: "78% center" }}
+        />
+        <div className="home-hero-photo-fade home-hero-photo-fade-right hidden lg:block" />
+      </div>
+
+      <main className="relative z-10 flex min-h-screen flex-col bg-[#f3f7f8] px-6 py-8 sm:px-10 sm:py-10 lg:col-start-2 lg:row-start-1 lg:px-14">
+        <div className="mb-10 flex items-center justify-between gap-4">
+          <Logo size="lg" mark="apple" />
           <LanguageSwitcher />
         </div>
 
-        <header className="mb-14 text-center">
-          <div className="mb-8 flex justify-center">
-            <Logo size="lg" />
-          </div>
-          <h1 className="text-4xl font-extrabold tracking-tight text-[var(--fg)] sm:text-5xl lg:text-6xl">
+        <section className="flex flex-1 flex-col justify-center py-6">
+          <h1 className="max-w-xl text-4xl font-extrabold leading-[1.12] tracking-tight text-[var(--fg)] sm:text-5xl">
             {t.homeTitle1}
-            <span className="block bg-gradient-to-r from-[var(--primary)] to-[var(--accent)] bg-clip-text text-transparent">
-              {t.homeTitle2}
-            </span>
+            <span className="mt-1 block text-[var(--primary)]">{t.homeTitle2}</span>
           </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-lg text-[var(--fg-muted)]">
+          <p className="mt-5 max-w-lg text-base leading-relaxed text-[var(--fg-muted)] sm:text-lg">
             {t.homeSubtitle}
           </p>
-        </header>
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {modules.map((item, i) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="group animate-fade-up rounded-[var(--radius-xl)] border border-white/80 p-6 shadow-md transition hover:-translate-y-1 hover:shadow-xl"
-              style={{
-                background: item.bg,
-                animationDelay: `${i * 80}ms`,
-              }}
-            >
-              <div className="flex items-start justify-between">
-                <span className="text-4xl">{item.icon}</span>
+          <div className="mt-10 grid gap-3 sm:grid-cols-3">
+            {modules.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
+              >
                 <span
-                  className="rounded-full px-3 py-1 text-xs font-bold text-white"
+                  className="mb-4 block h-1 w-10 rounded-full"
                   style={{ backgroundColor: item.accent }}
+                  aria-hidden
+                />
+                <span className="block text-lg font-extrabold text-[var(--fg)]">
+                  {item.title}
+                </span>
+                <span className="mt-1.5 block text-sm leading-snug text-[var(--fg-muted)]">
+                  {item.desc}
+                </span>
+                <span
+                  className="mt-4 inline-block text-xs font-bold uppercase tracking-wider"
+                  style={{ color: item.accent }}
                 >
                   {t.open}
                 </span>
-              </div>
-              <h2 className="mt-5 text-2xl font-extrabold text-[var(--fg)]">
-                {item.title}
-              </h2>
-              <p className="mt-2 text-[var(--fg-muted)]">{item.desc}</p>
-            </Link>
-          ))}
-        </div>
+              </Link>
+            ))}
+          </div>
+        </section>
 
-        <footer className="mt-10 text-center text-sm text-[var(--fg-subtle)]">
-          {t.footer}
-          <span className="mx-2">·</span>
+        <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-5 text-sm text-[var(--fg-subtle)]">
+          <span>{t.footer}</span>
           <Link
             href="/admin"
             className="font-semibold text-[var(--primary)] hover:underline"

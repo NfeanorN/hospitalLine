@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ConnectionStatus } from "@/components/ConnectionStatus";
-import { PageHeader } from "@/components/PageHeader";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { Logo } from "@/components/Logo";
 import { TicketNumber } from "@/components/TicketNumber";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { useBranchState } from "@/hooks/useBranchState";
 import { useSettings } from "@/hooks/useSettings";
 import { callNext, recallTicket } from "@/lib/api";
@@ -22,6 +22,69 @@ type Props = {
   windows?: CabinetItem[];
 };
 
+function formatDuration(ms: number) {
+  if (ms < 0) ms = 0;
+  const total = Math.floor(ms / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return [h, m, s].map((n) => String(n).padStart(2, "0")).join(":");
+}
+
+function isSameDay(iso: string, now = new Date()) {
+  const d = new Date(iso);
+  return (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  );
+}
+
+function InfoRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="border-b border-[var(--border)] py-3 last:border-b-0">
+      <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--fg-subtle)]">
+        {label}
+      </p>
+      <p className="mt-1 text-lg font-extrabold tabular-nums text-[var(--fg)]">
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function StatCard({
+  icon,
+  value,
+  label,
+  tone,
+}: {
+  icon: string;
+  value: string;
+  label: string;
+  tone: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-[var(--border)] bg-white p-4 shadow-sm">
+      <div className="flex items-start gap-3">
+        <span
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl ${tone}`}
+        >
+          {icon}
+        </span>
+        <div className="min-w-0">
+          <p className="text-2xl font-extrabold tabular-nums text-[var(--fg)]">
+            {value}
+          </p>
+          <p className="mt-0.5 text-sm font-semibold leading-snug text-[var(--fg-muted)]">
+            {label}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function StaffPanel({
   categoryId,
   categoryColor,
@@ -29,12 +92,18 @@ export function StaffPanel({
   subtitle,
   windows,
 }: Props) {
-  const { t, locale } = useI18n();
+  const { t, locale, localeTag } = useI18n();
   const { settings } = useSettings();
   const [windowId, setWindowId] = useState(windows?.[0]?.id ?? "");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<"recall" | "next" | string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const { state, connected, refresh } = useBranchState(DEFAULT_BRANCH_ID);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const queue = useMemo(() => {
     if (!state) return undefined;
@@ -51,18 +120,26 @@ export function StaffPanel({
     }
   }, [windows, windowId]);
 
-  const currentTicket = (state?.tickets ?? []).find((t) => t.id === queue?.current_ticket);
+  const currentTicket = (state?.tickets ?? []).find(
+    (t) => t.id === queue?.current_ticket,
+  );
   const hasCurrent = !!queue?.current_code;
 
   const waitingCount = useMemo(() => {
     if (!state) return 0;
-    const base = state.queues.find(
-      (q) => q.category_id === categoryId && !q.window,
-    );
-    if (base) return base.waiting_count;
-    const withWindow = state.queues.find((q) => q.category_id === categoryId);
-    return withWindow?.waiting_count ?? 0;
+    return (state.tickets ?? []).filter(
+      (t) => t.category_id === categoryId && t.status === "waiting",
+    ).length;
   }, [state, categoryId]);
+
+  const todayTickets = useMemo(() => {
+    return (state?.tickets ?? []).filter(
+      (t) => t.category_id === categoryId && isSameDay(t.created_at),
+    );
+  }, [state, categoryId]);
+
+  const acceptedToday = todayTickets.length;
+  const calledToday = todayTickets.filter((t) => t.status === "called").length;
 
   const recentCalled = useMemo(() => {
     return (state?.tickets ?? [])
@@ -75,6 +152,30 @@ export function StaffPanel({
       .slice(0, 12);
   }, [state, categoryId]);
 
+  const waitMs = currentTicket
+    ? (currentTicket.called_at
+        ? new Date(currentTicket.called_at).getTime()
+        : now) - new Date(currentTicket.created_at).getTime()
+    : 0;
+
+  const serviceMs = currentTicket?.called_at
+    ? now - new Date(currentTicket.called_at).getTime()
+    : 0;
+
+  const activeStep = hasCurrent ? 2 : 1;
+  const steps = [
+    { id: 1, label: t.staffStepCall },
+    { id: 2, label: t.staffStepArrive },
+    { id: 3, label: t.staffStepData },
+    { id: 4, label: t.staffStepDone },
+  ];
+
+  function mapError(err: unknown) {
+    const raw = err instanceof Error ? err.message : t.error;
+    if (/no waiting tickets/i.test(raw)) return t.noWaitingTickets;
+    return raw;
+  }
+
   async function handleCall() {
     setBusy("next");
     setMessage(null);
@@ -84,10 +185,10 @@ export function StaffPanel({
         categoryId,
         windows ? windowId : undefined,
       );
-      setMessage(`${t.called} ${called.code.toUpperCase()}`);
+      setMessage(`${t.called}: ${called.code.toUpperCase()}`);
       refresh();
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : t.error);
+      setMessage(mapError(err));
     } finally {
       setBusy(null);
     }
@@ -106,66 +207,113 @@ export function StaffPanel({
       setMessage(`${t.repeatCall}: ${recalled.code.toUpperCase()}`);
       refresh();
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : t.error);
+      setMessage(mapError(err));
     } finally {
       setBusy(null);
     }
   }
 
-  return (
-    <div className="app-bg min-h-screen">
-      <main className="mx-auto max-w-2xl px-6 py-8">
-        <PageHeader
-          badge={t.staffBadge}
-          badgeColor={categoryColor}
-          title={title}
-          subtitle={subtitle}
-          right={<ConnectionStatus connected={connected} />}
-        />
+  const windowName =
+    windows?.find((w) => w.id === windowId)?.name ?? windowId;
 
-        {windows && windows.length > 1 && (
-          <div className="mb-6">
-            <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-[var(--fg-subtle)]">
-              {t.selectWindow}
-            </p>
-            <div className="flex gap-2 rounded-2xl border border-[var(--border)] bg-white p-1.5 shadow-sm">
-              {windows.map((w) => {
-                const active = windowId === w.id;
-                return (
-                  <button
-                    key={w.id}
-                    type="button"
-                    onClick={() => {
-                      setWindowId(w.id);
-                      setMessage(null);
-                    }}
-                    className={`flex-1 rounded-xl px-4 py-3 text-sm font-bold transition ${
-                      active
-                        ? "text-white shadow-md"
-                        : "text-[var(--fg-muted)] hover:bg-[var(--primary-light)]"
-                    }`}
-                    style={active ? { backgroundColor: categoryColor } : undefined}
-                  >
-                    {w.name}
-                  </button>
-                );
-              })}
+  return (
+    <div className="staff-desk min-h-screen">
+      <header className="border-b border-[var(--border)] bg-white/90 px-4 py-3 backdrop-blur sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-4">
+            <Logo size="sm" mark="apple" />
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--fg-subtle)]">
+                {t.staffBadge}
+              </p>
+              <h1 className="text-lg font-extrabold text-[var(--fg)] sm:text-xl">
+                {title}
+                {windows && windowName ? (
+                  <span className="text-[var(--fg-muted)]"> · {windowName}</span>
+                ) : null}
+              </h1>
+              <p className="text-sm text-[var(--fg-muted)]">{subtitle}</p>
             </div>
           </div>
-        )}
+          <div className="flex items-center gap-3">
+            <ConnectionStatus connected={connected} />
+            <LanguageSwitcher />
+          </div>
+        </div>
+      </header>
 
-        <div className="grid gap-5">
-          <Card padding="lg" className="animate-fade-up text-center">
-            {windows && (
-              <p className="mb-2 text-sm font-bold text-[var(--fg-muted)]">
-                {windows.find((w) => w.id === windowId)?.name ?? windowId}
+      <main className="mx-auto grid max-w-7xl gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <section className="space-y-5">
+          {windows && windows.length > 1 && (
+            <div>
+              <p className="mb-2 text-sm font-bold text-[var(--fg)]">
+                {t.selectWindow}
               </p>
-            )}
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--fg-subtle)]">
+              <div className="flex gap-2 rounded-2xl border border-[var(--border)] bg-white p-1.5 shadow-sm">
+                {windows.map((w) => {
+                  const active = windowId === w.id;
+                  return (
+                    <button
+                      key={w.id}
+                      type="button"
+                      onClick={() => {
+                        setWindowId(w.id);
+                        setMessage(null);
+                      }}
+                      className={`flex-1 rounded-xl px-4 py-3 text-sm font-bold transition ${
+                        active
+                          ? "text-white shadow-md"
+                          : "text-[var(--fg-muted)] hover:bg-[var(--primary-light)]"
+                      }`}
+                      style={
+                        active ? { backgroundColor: categoryColor } : undefined
+                      }
+                    >
+                      {w.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <nav className="rounded-2xl border border-[var(--border)] bg-white px-3 py-5 shadow-sm sm:px-6">
+            <ol className="grid grid-cols-4 gap-2">
+              {steps.map((step) => {
+                const done = step.id < activeStep;
+                const current = step.id === activeStep;
+                return (
+                  <li
+                    key={step.id}
+                    className="flex flex-col items-center text-center"
+                  >
+                    <span
+                      className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-extrabold ${
+                        current || done
+                          ? "bg-[var(--fg)] text-white"
+                          : "border-2 border-[var(--border-strong)] bg-white text-[var(--fg-subtle)]"
+                      }`}
+                    >
+                      {step.id}
+                    </span>
+                    <span
+                      className={`mt-2 text-[11px] font-extrabold leading-tight sm:text-sm ${
+                        current ? "text-[var(--fg)]" : "text-[var(--fg-muted)]"
+                      }`}
+                    >
+                      {step.label}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+
+          <div className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm sm:p-8">
+            <p className="text-center text-xs font-bold uppercase tracking-[0.2em] text-[var(--fg-subtle)]">
               {t.nowCalling}
             </p>
-
-            <div className="my-8">
+            <div className="my-6 text-center sm:my-8">
               {hasCurrent ? (
                 <TicketNumber
                   code={queue?.current_code ?? ""}
@@ -173,50 +321,76 @@ export function StaffPanel({
                   color={categoryColor}
                 />
               ) : (
-                <p className="py-10 text-2xl font-bold text-[var(--fg-muted)]">
-                  {t.staffNoCurrent}
-                </p>
+                <div className="py-6">
+                  <p className="text-2xl font-extrabold text-[var(--fg-muted)]">
+                    {t.staffNoCurrent}
+                  </p>
+                  <p className="mx-auto mt-3 max-w-md text-sm text-[var(--fg-muted)]">
+                    {t.staffCallHint}
+                  </p>
+                </div>
               )}
             </div>
-
             {hasCurrent && currentTicket && (
-              <p className="text-lg font-bold text-[var(--fg)]">
-                {ticketDisplayLabel(settings, locale, currentTicket.category_id, currentTicket.room, t.room)}
+              <p className="text-center text-lg font-bold text-[var(--fg)]">
+                {ticketDisplayLabel(
+                  settings,
+                  locale,
+                  currentTicket.category_id,
+                  currentTicket.room,
+                  t.room,
+                )}
+              </p>
+            )}
+            {message && (
+              <p
+                className={`mt-5 rounded-xl px-4 py-3 text-center text-sm font-semibold ${
+                  /нет|жоқ|error|қате/i.test(message) ||
+                  message === t.noWaitingTickets
+                    ? "bg-amber-50 text-amber-800"
+                    : "bg-[var(--accent-light)] text-[var(--accent)]"
+                }`}
+              >
+                {message}
               </p>
             )}
 
-            <p className="mt-4 text-sm font-semibold text-[var(--fg-muted)]">
-              {t.inQueueCount}: {waitingCount}
-            </p>
-          </Card>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Button
-              variant="secondary"
-              size="xl"
-              fullWidth
-              disabled={!hasCurrent || busy !== null}
-              onClick={() => handleRecall()}
-            >
-              {busy === "recall" ? t.loading : `🔁 ${t.repeatCall}`}
-            </Button>
-            <Button
-              variant="dark"
-              size="xl"
-              fullWidth
-              disabled={busy !== null}
-              onClick={handleCall}
-            >
-              {busy === "next" ? t.loading : `▶ ${t.callNext}`}
-            </Button>
+            {/* Mobile primary actions */}
+            <div className="mt-6 grid gap-3 lg:hidden">
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={handleCall}
+                className="flex w-full flex-col items-center justify-center rounded-2xl px-5 py-4 text-white shadow-lg disabled:opacity-60"
+                style={{ backgroundColor: "#e85d04" }}
+              >
+                <span className="text-xl font-extrabold">
+                  📢 {busy === "next" ? t.loading : t.callAction}
+                </span>
+                <span className="mt-1 text-xs font-semibold text-white/90">
+                  {t.staffCallHint}
+                </span>
+              </button>
+              <Button
+                variant="secondary"
+                size="lg"
+                fullWidth
+                disabled={!hasCurrent || busy !== null}
+                onClick={() => handleRecall()}
+              >
+                {busy === "recall" ? t.loading : `🔁 ${t.repeatCall}`}
+              </Button>
+            </div>
           </div>
 
           {recentCalled.length > 0 && (
-            <Card padding="lg">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--fg-subtle)]">
+            <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+              <p className="text-sm font-extrabold text-[var(--fg)]">
                 {t.recentCalled}
               </p>
-              <p className="mt-1 text-sm text-[var(--fg-muted)]">{t.recentCalledHint}</p>
+              <p className="mt-1 text-sm text-[var(--fg-muted)]">
+                {t.recentCalledHint}
+              </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {recentCalled.map((ticket) => {
                   const isCurrent = ticket.id === queue?.current_ticket;
@@ -238,17 +412,120 @@ export function StaffPanel({
                   );
                 })}
               </div>
-            </Card>
-          )}
-
-          {message && (
-            <div className="rounded-2xl bg-[var(--accent-light)] px-4 py-3 text-center text-sm font-semibold text-[var(--accent)]">
-              {message}
             </div>
           )}
-        </div>
+        </section>
+
+        <aside className="hidden space-y-4 lg:sticky lg:top-5 lg:block lg:self-start">
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={handleCall}
+            className="flex w-full flex-col items-center justify-center rounded-2xl px-5 py-5 text-white shadow-lg transition hover:brightness-110 active:scale-[0.99] disabled:opacity-60"
+            style={{ backgroundColor: "#e85d04" }}
+          >
+            <span className="text-2xl font-extrabold">
+              📢 {busy === "next" ? t.loading : t.callAction}
+            </span>
+            <span className="mt-2 text-center text-xs font-semibold leading-snug text-white/90">
+              {t.staffCallHint}
+            </span>
+          </button>
+
+          <div>
+            <Button
+              variant="secondary"
+              size="lg"
+              fullWidth
+              disabled={!hasCurrent || busy !== null}
+              onClick={() => handleRecall()}
+            >
+              {busy === "recall" ? t.loading : `🔁 ${t.repeatCall}`}
+            </Button>
+            <p className="mt-2 text-center text-xs text-[var(--fg-muted)]">
+              {t.staffRecallHint}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+            <h2 className="text-base font-extrabold text-[var(--fg)]">
+              {t.staffClientCard}{" "}
+              <span style={{ color: categoryColor }}>
+                {hasCurrent
+                  ? queue?.current_code?.toUpperCase()
+                  : t.staffNoTicketDash}
+              </span>
+            </h2>
+
+            <div className="mt-2">
+              <InfoRow
+                label={t.staffWaitTime}
+                value={hasCurrent ? formatDuration(waitMs) : "00:00:00"}
+              />
+              <InfoRow
+                label={t.staffServiceTime}
+                value={
+                  hasCurrent && currentTicket?.called_at
+                    ? formatDuration(serviceMs)
+                    : "00:00:00"
+                }
+              />
+              <InfoRow
+                label={t.staffLanguage}
+                value={locale === "kk" ? "ҚАЗ" : "РУС"}
+              />
+              <InfoRow
+                label={t.staffRoomField}
+                value={
+                  currentTicket?.room ||
+                  (windows ? String(windowName) : t.staffNoTicketDash)
+                }
+              />
+              {currentTicket && (
+                <InfoRow
+                  label={t.time}
+                  value={new Date(currentTicket.created_at).toLocaleTimeString(
+                    localeTag,
+                    { hour: "2-digit", minute: "2-digit", hour12: false },
+                  )}
+                />
+              )}
+            </div>
+          </div>
+        </aside>
+
+        <section className="lg:col-span-2">
+          <h2 className="mb-3 text-sm font-extrabold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+            {t.staffGeneralData}
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard
+              icon="👤"
+              value={String(waitingCount)}
+              label={t.staffInQueue}
+              tone="bg-violet-100"
+            />
+            <StatCard
+              icon="📢"
+              value={String(calledToday)}
+              label={t.staffCalledToday}
+              tone="bg-sky-100"
+            />
+            <StatCard
+              icon="📊"
+              value={String(acceptedToday)}
+              label={t.staffAcceptedToday}
+              tone="bg-emerald-100"
+            />
+            <StatCard
+              icon="✅"
+              value={`${calledToday} / ${Math.max(acceptedToday - calledToday, 0)}`}
+              label={`${t.called} / ${t.inQueueCount}`}
+              tone="bg-rose-100"
+            />
+          </div>
+        </section>
       </main>
     </div>
   );
 }
-

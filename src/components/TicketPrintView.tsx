@@ -3,12 +3,7 @@
 import { useMemo } from "react";
 import type { Ticket } from "@/lib/types";
 import { useSettings } from "@/hooks/useSettings";
-import {
-  categoryDisplayName,
-  printBranchName,
-  printFooter,
-  printWelcome,
-} from "@/lib/settings";
+import { categoryDisplayName, printBranchName } from "@/lib/settings";
 import { useI18n } from "@/lib/i18n/context";
 import { Button } from "./ui/Button";
 import { TicketSlip } from "./TicketSlip";
@@ -16,19 +11,23 @@ import { TicketSlip } from "./TicketSlip";
 type Props = {
   ticket: Ticket;
   onDone?: () => void;
+  ahead?: number;
 };
 
-export function TicketPrintView({ ticket, onDone }: Props) {
+export function TicketPrintView({ ticket, onDone, ahead = 0 }: Props) {
   const { t, locale, localeTag } = useI18n();
   const { settings } = useSettings();
 
   const branch = printBranchName(settings, locale);
-  const welcome = printWelcome(settings, locale);
   const department = categoryDisplayName(settings, locale, ticket.category_id);
-  const footer = printFooter(settings, locale);
-  const time = new Date(ticket.created_at).toLocaleTimeString(localeTag, {
+  const issuedAt = new Date(ticket.created_at).toLocaleString(localeTag, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
   });
   const roomLine =
     ticket.room?.trim() && `${t.room}: ${ticket.room}`;
@@ -36,28 +35,24 @@ export function TicketPrintView({ ticket, onDone }: Props) {
   const slipProps = useMemo(
     () => ({
       branch,
-      welcome,
       department,
       code: ticket.code,
-      time,
-      footer,
-      yourNumberLabel: t.yourNumber,
-      patientsLabel: t.patients,
-      timeLabel: t.time,
-      partySize: ticket.party_size,
+      issuedAt,
+      aheadLabel: t.aheadOfYou,
+      aheadValue: ahead,
+      issuedLabel: t.ticketIssuedAt,
+      thanks: t.thankYouVisit,
       roomLine: roomLine || undefined,
     }),
     [
       branch,
-      welcome,
       department,
       ticket.code,
-      ticket.party_size,
-      time,
-      footer,
-      t.yourNumber,
-      t.patients,
-      t.time,
+      issuedAt,
+      ahead,
+      t.aheadOfYou,
+      t.ticketIssuedAt,
+      t.thankYouVisit,
       roomLine,
     ],
   );
@@ -78,22 +73,23 @@ export function TicketPrintView({ ticket, onDone }: Props) {
   return (
     <>
       <div id="ticket-print-root" aria-hidden="true">
-        <TicketSlip {...slipProps} showBranch />
+        <TicketSlip {...slipProps} />
       </div>
 
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--fg)]/55 p-4 backdrop-blur-md">
-        <div className="w-full max-w-[420px] animate-fade-up overflow-hidden rounded-[var(--radius-xl)] bg-white shadow-2xl">
-          <div className="ticket-modal-hero">
-            <div className="ticket-modal-hero-glow" aria-hidden />
-            <p className="ticket-modal-brand">HospitalLine</p>
-            <p className="ticket-modal-branch">{branch}</p>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+        <div className="w-full max-w-[380px] animate-fade-up overflow-hidden rounded-2xl bg-white shadow-2xl">
+          <div className="border-b border-black/10 px-5 py-4 text-center">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-black/50">
+              HospitalLine
+            </p>
+            <p className="mt-1 text-lg font-extrabold text-black">{branch}</p>
           </div>
 
           <div className="ticket-modal-body">
             <TicketSlip {...slipProps} />
           </div>
 
-          <div className="flex gap-3 border-t border-[var(--border)] px-6 py-5">
+          <div className="flex gap-3 border-t border-black/10 px-5 py-4">
             <Button variant="primary" fullWidth onClick={handlePrint}>
               {t.printTicket}
             </Button>
