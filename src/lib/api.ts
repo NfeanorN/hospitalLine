@@ -1,5 +1,6 @@
 import {
   offlineCallNext,
+  offlineComplete,
   offlineCreateTicket,
   offlineGetBranches,
   offlineGetBranchState,
@@ -162,6 +163,17 @@ export function callNext(branchId: string, categoryId: string, window?: string) 
         body: JSON.stringify({ category_id: categoryId, window: window || undefined }),
       }),
     () => offlineCallNext(branchId, categoryId, window),
+  );
+}
+
+export function completeTicket(branchId: string, categoryId: string, window?: string) {
+  return withFallback(
+    () =>
+      request<Ticket>(`/api/branches/${branchId}/complete`, {
+        method: "POST",
+        body: JSON.stringify({ category_id: categoryId, window: window || undefined }),
+      }),
+    () => offlineComplete(branchId, categoryId, window),
   );
 }
 

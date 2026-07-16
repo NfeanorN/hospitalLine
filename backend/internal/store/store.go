@@ -10,6 +10,21 @@ import (
 )
 
 const regCategoryID = "a"
+const labCategoryID = "b"
+
+func categoryLetter(categoryID string) string {
+	switch categoryID {
+	case regCategoryID:
+		return "T"
+	case labCategoryID:
+		return "Z"
+	default:
+		if categoryID == "" {
+			return "X"
+		}
+		return strings.ToUpper(categoryID[:1])
+	}
+}
 
 func defaultSettings() models.BranchSettings {
 	return models.BranchSettings{
@@ -262,13 +277,13 @@ func (s *Store) CreateTicket(branchID string, categoryID string, partySize int, 
 	if partySize < 1 {
 		partySize = 1
 	}
-	if categoryID == "b" && room == "" {
+	if categoryID == labCategoryID && room == "" {
 		return nil, fmt.Errorf("room required for laboratory")
 	}
 
 	s.counters[branchID][categoryID]++
 	num := s.counters[branchID][categoryID]
-	code := fmt.Sprintf("%s%d", categoryID, num)
+	code := fmt.Sprintf("%s%d", categoryLetter(categoryID), num)
 
 	ticket := models.Ticket{
 		ID:         fmt.Sprintf("%s-%s-%d", branchID, categoryID, num),
@@ -318,6 +333,46 @@ func (s *Store) CallNext(branchID, categoryID, window string) (*models.Ticket, e
 		}
 	}
 	return nil, fmt.Errorf("no waiting tickets")
+}
+
+func (s *Store) CompleteCurrent(branchID, categoryID, window string) (*models.Ticket, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	branch, ok := s.findBranch(branchID)
+	if !ok {
+		return nil, fmt.Errorf("branch not found")
+	}
+	if !s.categoryExists(branch, categoryID) {
+		return nil, fmt.Errorf("category not found")
+	}
+	if categoryID == regCategoryID && window == "" {
+		return nil, fmt.Errorf("window required for registration")
+	}
+
+	key := slotKey(categoryID, window)
+	ticketID := s.current[branchID][key]
+	if ticketID == "" {
+		return nil, fmt.Errorf("no current ticket")
+	}
+
+	var found *models.Ticket
+	for i := range s.tickets[branchID] {
+		t := &s.tickets[branchID][i]
+		if t.ID == ticketID {
+			t.Status = models.TicketServed
+			copy := *t
+			found = &copy
+			break
+		}
+	}
+	if found == nil {
+		return nil, fmt.Errorf("ticket not found")
+	}
+
+	s.current[branchID][key] = ""
+	s.persist()
+	return found, nil
 }
 
 func (s *Store) Recall(branchID, categoryID, window string) (*models.Ticket, error) {

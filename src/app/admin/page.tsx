@@ -318,7 +318,7 @@ export default function AdminPage() {
                   <TicketSlip
                     branch={printBranchName(draft, locale)}
                     department={categoryDisplayName(draft, locale, "a")}
-                    code="A5"
+                    code="T5"
                     issuedAt="16.07.2026 16:04:05"
                     aheadLabel={t.aheadOfYou}
                     aheadValue={0}

@@ -8,7 +8,7 @@ import { TicketNumber } from "@/components/TicketNumber";
 import { Button } from "@/components/ui/Button";
 import { useBranchState } from "@/hooks/useBranchState";
 import { useSettings } from "@/hooks/useSettings";
-import { callNext, recallTicket } from "@/lib/api";
+import { callNext, completeTicket, recallTicket } from "@/lib/api";
 import { DEFAULT_BRANCH_ID } from "@/lib/constants";
 import { ticketDisplayLabel } from "@/lib/settings";
 import { useI18n } from "@/lib/i18n/context";
@@ -96,7 +96,8 @@ export function StaffPanel({
   const { settings } = useSettings();
   const [windowId, setWindowId] = useState(windows?.[0]?.id ?? "");
   const [message, setMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"recall" | "next" | string | null>(null);
+  const [busy, setBusy] = useState<"recall" | "next" | "done" | string | null>(null);
+  const [manualStep, setManualStep] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const { state, connected, refresh } = useBranchState(DEFAULT_BRANCH_ID);
 
@@ -162,7 +163,16 @@ export function StaffPanel({
     ? now - new Date(currentTicket.called_at).getTime()
     : 0;
 
-  const activeStep = hasCurrent ? 2 : 1;
+  const activeStep = (() => {
+    if (!hasCurrent) return 1;
+    if (manualStep && manualStep >= 2 && manualStep <= 3) return manualStep;
+    return 2;
+  })();
+
+  useEffect(() => {
+    if (!hasCurrent) setManualStep(null);
+  }, [hasCurrent]);
+
   const steps = [
     { id: 1, label: t.staffStepCall },
     { id: 2, label: t.staffStepArrive },
@@ -186,6 +196,26 @@ export function StaffPanel({
         windows ? windowId : undefined,
       );
       setMessage(`${t.called}: ${called.code.toUpperCase()}`);
+      setManualStep(2);
+      refresh();
+    } catch (err) {
+      setMessage(mapError(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleComplete() {
+    setBusy("done");
+    setMessage(null);
+    try {
+      const done = await completeTicket(
+        DEFAULT_BRANCH_ID,
+        categoryId,
+        windows ? windowId : undefined,
+      );
+      setMessage(`${t.staffFinish}: ${done.code.toUpperCase()}`);
+      setManualStep(null);
       refresh();
     } catch (err) {
       setMessage(mapError(err));
@@ -282,20 +312,28 @@ export function StaffPanel({
               {steps.map((step) => {
                 const done = step.id < activeStep;
                 const current = step.id === activeStep;
+                const canClick =
+                  hasCurrent && (step.id === 2 || step.id === 3 || step.id === 4);
                 return (
-                  <li
-                    key={step.id}
-                    className="flex flex-col items-center text-center"
-                  >
-                    <span
-                      className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-extrabold ${
+                  <li key={step.id} className="flex flex-col items-center text-center">
+                    <button
+                      type="button"
+                      disabled={!canClick || busy !== null}
+                      onClick={() => {
+                        if (step.id === 4) {
+                          handleComplete();
+                          return;
+                        }
+                        setManualStep(step.id);
+                      }}
+                      className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-extrabold transition ${
                         current || done
                           ? "bg-[var(--fg)] text-white"
                           : "border-2 border-[var(--border-strong)] bg-white text-[var(--fg-subtle)]"
-                      }`}
+                      } ${canClick ? "hover:scale-105" : "cursor-default"}`}
                     >
                       {step.id}
-                    </span>
+                    </button>
                     <span
                       className={`mt-2 text-[11px] font-extrabold leading-tight sm:text-sm ${
                         current ? "text-[var(--fg)]" : "text-[var(--fg-muted)]"
@@ -307,6 +345,11 @@ export function StaffPanel({
                 );
               })}
             </ol>
+            {hasCurrent && (
+              <p className="mt-4 text-center text-sm text-[var(--fg-muted)]">
+                2–3: {t.staffArrived} · 4: {t.staffFinish}
+              </p>
+            )}
           </nav>
 
           <div className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm sm:p-8">
@@ -380,6 +423,19 @@ export function StaffPanel({
               >
                 {busy === "recall" ? t.loading : `🔁 ${t.repeatCall}`}
               </Button>
+              <button
+                type="button"
+                disabled={!hasCurrent || busy !== null}
+                onClick={handleComplete}
+                className="flex w-full flex-col items-center justify-center rounded-2xl bg-emerald-600 px-5 py-4 text-white shadow-md disabled:opacity-60"
+              >
+                <span className="text-lg font-extrabold">
+                  ✅ {busy === "done" ? t.loading : t.staffFinish}
+                </span>
+                <span className="mt-1 text-xs font-semibold text-white/90">
+                  {t.staffFinishHint}
+                </span>
+              </button>
             </div>
           </div>
 
@@ -446,6 +502,20 @@ export function StaffPanel({
               {t.staffRecallHint}
             </p>
           </div>
+
+          <button
+            type="button"
+            disabled={!hasCurrent || busy !== null}
+            onClick={handleComplete}
+            className="flex w-full flex-col items-center justify-center rounded-2xl bg-emerald-600 px-5 py-5 text-white shadow-lg transition hover:brightness-110 disabled:opacity-60"
+          >
+            <span className="text-xl font-extrabold">
+              ✅ {busy === "done" ? t.loading : t.staffFinish}
+            </span>
+            <span className="mt-2 text-center text-xs font-semibold leading-snug text-white/90">
+              {t.staffFinishHint}
+            </span>
+          </button>
 
           <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
             <h2 className="text-base font-extrabold text-[var(--fg)]">

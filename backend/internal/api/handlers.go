@@ -70,6 +70,25 @@ func (h *Handler) CallNext(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, ticket)
 }
 
+func (h *Handler) Complete(w http.ResponseWriter, r *http.Request) {
+	branchID := r.PathValue("branchID")
+
+	var req models.CallRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	ticket, err := h.store.CompleteCurrent(branchID, req.CategoryID, req.Window)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	h.broadcastState(branchID, models.EventStateUpdated, ticket)
+	writeJSON(w, ticket)
+}
+
 func (h *Handler) Recall(w http.ResponseWriter, r *http.Request) {
 	branchID := r.PathValue("branchID")
 

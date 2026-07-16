@@ -145,7 +145,9 @@ export function offlineCreateTicket(
 
   data.counters[branchId][categoryId] = (data.counters[branchId][categoryId] ?? 0) + 1;
   const num = data.counters[branchId][categoryId];
-  const code = `${categoryId}${num}`;
+  const letter =
+    categoryId === REG_CATEGORY_ID ? "T" : categoryId === LAB_CATEGORY_ID ? "Z" : categoryId.toUpperCase();
+  const code = `${letter}${num}`;
 
   const ticket: Ticket = {
     id: `${branchId}-${categoryId}-${num}`,
@@ -222,6 +224,30 @@ export function offlineRecall(
   const ticket = (data.tickets[branchId] ?? []).find((t) => t.id === currentId);
   if (!ticket) throw new Error("ticket not found");
   return ticket;
+}
+
+export function offlineComplete(
+  branchId: string,
+  categoryId: string,
+  window?: string,
+): Ticket {
+  if (categoryId === REG_CATEGORY_ID && !window) {
+    throw new Error("window required for registration");
+  }
+
+  const data = load();
+  const key = slotKey(categoryId, window);
+  const currentId = data.current[branchId]?.[key];
+  if (!currentId) throw new Error("no current ticket");
+
+  const list = data.tickets[branchId] ?? [];
+  const idx = list.findIndex((t) => t.id === currentId);
+  if (idx === -1) throw new Error("ticket not found");
+
+  list[idx] = { ...list[idx], status: "served" };
+  data.current[branchId][key] = "";
+  save(data);
+  return list[idx];
 }
 
 export function offlineGetTicketStatus(ticketId: string): TicketStatusResponse {

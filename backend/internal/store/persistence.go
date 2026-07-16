@@ -2,6 +2,7 @@ package store
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
@@ -79,7 +80,27 @@ func (s *Store) loadFromDisk() {
 		s.syncRegWindowsLocked(b.ID)
 	}
 
+	if s.migrateTicketLettersLocked() {
+		log.Printf("store: migrated ticket letters to T/Z")
+		s.persist()
+	}
+
 	log.Printf("store: loaded from %s", path)
+}
+
+func (s *Store) migrateTicketLettersLocked() bool {
+	changed := false
+	for branchID, list := range s.tickets {
+		for i := range list {
+			want := categoryLetter(list[i].CategoryID) + fmt.Sprintf("%d", list[i].Number)
+			if list[i].Code != want {
+				list[i].Code = want
+				changed = true
+			}
+		}
+		s.tickets[branchID] = list
+	}
+	return changed
 }
 
 func (s *Store) saveToDisk() {

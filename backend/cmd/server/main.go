@@ -41,6 +41,7 @@ func main() {
 	mux.HandleFunc("GET /api/branches/{branchID}/state", handler.GetBranchState)
 	mux.HandleFunc("POST /api/branches/{branchID}/tickets", handler.CreateTicket)
 	mux.HandleFunc("POST /api/branches/{branchID}/call", handler.CallNext)
+	mux.HandleFunc("POST /api/branches/{branchID}/complete", handler.Complete)
 	mux.HandleFunc("POST /api/branches/{branchID}/recall", handler.Recall)
 	mux.HandleFunc("GET /api/branches/{branchID}/settings", handler.GetSettings)
 	mux.HandleFunc("PUT /api/branches/{branchID}/settings", handler.UpdateSettings)
