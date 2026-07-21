@@ -6,10 +6,10 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
 import { TicketNumber } from "@/components/TicketNumber";
 import { Button } from "@/components/ui/Button";
+import { useBranch } from "@/hooks/useBranch";
 import { useBranchState } from "@/hooks/useBranchState";
 import { useSettings } from "@/hooks/useSettings";
 import { callNext, completeTicket, recallTicket } from "@/lib/api";
-import { DEFAULT_BRANCH_ID } from "@/lib/constants";
 import { ticketDisplayLabel } from "@/lib/settings";
 import { useI18n } from "@/lib/i18n/context";
 import type { CabinetItem } from "@/lib/types";
@@ -93,13 +93,14 @@ export function StaffPanel({
   windows,
 }: Props) {
   const { t, locale, localeTag } = useI18n();
-  const { settings } = useSettings();
+  const { branchId } = useBranch();
+  const { settings } = useSettings(branchId);
   const [windowId, setWindowId] = useState(windows?.[0]?.id ?? "");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<"recall" | "next" | "done" | string | null>(null);
   const [manualStep, setManualStep] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const { state, connected, refresh } = useBranchState(DEFAULT_BRANCH_ID);
+  const { state, connected, refresh } = useBranchState(branchId);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
@@ -191,7 +192,7 @@ export function StaffPanel({
     setMessage(null);
     try {
       const called = await callNext(
-        DEFAULT_BRANCH_ID,
+        branchId,
         categoryId,
         windows ? windowId : undefined,
       );
@@ -210,7 +211,7 @@ export function StaffPanel({
     setMessage(null);
     try {
       const done = await completeTicket(
-        DEFAULT_BRANCH_ID,
+        branchId,
         categoryId,
         windows ? windowId : undefined,
       );
@@ -229,7 +230,7 @@ export function StaffPanel({
     setMessage(null);
     try {
       const recalled = await recallTicket(
-        DEFAULT_BRANCH_ID,
+        branchId,
         categoryId,
         windows ? windowId : undefined,
         ticketId,

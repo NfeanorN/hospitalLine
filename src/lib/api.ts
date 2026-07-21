@@ -232,7 +232,20 @@ export function categoryLabel(id: string) {
 // --- Clinic API ---
 
 export function getClinics() {
-  return request<Clinic[]>("/api/clinics");
+  return withFallback(
+    () => request<Clinic[]>("/api/clinics"),
+    () => {
+      const branches = offlineGetBranches();
+      return branches.map((b) => ({
+        id: b.id,
+        slug: b.slug ?? `pol${b.id}`,
+        name_kk: b.name_kk ?? b.name,
+        name_ru: b.name_ru ?? b.name,
+        address: b.address ?? "",
+        created_at: new Date(0).toISOString(),
+      }));
+    },
+  );
 }
 
 export function getClinic(id: string) {

@@ -181,6 +181,8 @@ export const translations = {
     adminClinicNameRu: "Название (рус.)",
     adminSelectClinic: "Выберите поликлинику",
     adminEditClinic: "Редактировать",
+    adminSaveClinic: "Сохранить поликлинику",
+    adminClinicUrlHint: "Киоск: /kiosk?clinic={slug}",
   },
   kk: {
     tagline: "Электрондық кезек",
@@ -364,6 +366,8 @@ export const translations = {
     adminClinicNameRu: "Атауы (орыс.)",
     adminSelectClinic: "Емхананы таңдаңыз",
     adminEditClinic: "Өзгерту",
+    adminSaveClinic: "Емхананы сақтау",
+    adminClinicUrlHint: "Киоск: /kiosk?clinic={slug}",
   },
 } as const;
 

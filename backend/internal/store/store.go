@@ -151,6 +151,7 @@ func slotKey(categoryID, window string) string {
 
 type Store struct {
 	mu             sync.RWMutex
+	clinics        []models.Clinic
 	branches       []models.Branch
 	tickets        map[string][]models.Ticket
 	counters       map[string]map[string]int
@@ -160,53 +161,19 @@ type Store struct {
 }
 
 func New() *Store {
-	branches := []models.Branch{
-		{
-			ID:   "1",
-			Name: "Филиал №1 — Центральный",
-			Categories: []models.Category{
-				{ID: "a", Label: "Регистратура", Color: "#2563eb"},
-				{ID: "b", Label: "Лаборатория", Color: "#ea580c"},
-			},
-		},
-		{
-			ID:   "2",
-			Name: "Филиал №2 — Северный",
-			Categories: []models.Category{
-				{ID: "a", Label: "Регистратура", Color: "#2563eb"},
-				{ID: "b", Label: "Лаборатория", Color: "#ea580c"},
-			},
-		},
-		{
-			ID:   "3",
-			Name: "Филиал №3 — Южный",
-			Categories: []models.Category{
-				{ID: "a", Label: "Регистратура", Color: "#2563eb"},
-				{ID: "b", Label: "Лаборатория", Color: "#ea580c"},
-			},
-		},
-	}
+	clinics := defaultClinics()
 
 	s := &Store{
-		branches: branches,
+		clinics:  clinics,
 		tickets:  make(map[string][]models.Ticket),
 		counters: make(map[string]map[string]int),
 		current:  make(map[string]map[string]string),
 		settings: make(map[string]models.BranchSettings),
 	}
 
-	for _, b := range branches {
-		s.tickets[b.ID] = []models.Ticket{}
-		s.counters[b.ID] = make(map[string]int)
-		s.current[b.ID] = make(map[string]string)
-		s.settings[b.ID] = defaultSettings()
-		for _, c := range b.Categories {
-			s.counters[b.ID][c.ID] = 0
-			if c.ID != regCategoryID {
-				s.current[b.ID][c.ID] = ""
-			}
-		}
-		s.syncRegWindowsLocked(b.ID)
+	s.syncBranchesFromClinicsLocked()
+	for _, c := range clinics {
+		s.initClinicStateLocked(c.ID)
 	}
 
 	s.loadFromDisk()

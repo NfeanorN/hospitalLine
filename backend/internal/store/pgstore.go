@@ -244,8 +244,12 @@ func (s *PGStore) GetBranches() []models.Branch {
 	for _, c := range clinics {
 		cats, _ := s.GetCategories(c.ID)
 		branch := models.Branch{
-			ID:   c.ID,
-			Name: c.NameRU,
+			ID:       c.ID,
+			Slug:     c.Slug,
+			Name:     c.NameRU,
+			NameKK:   c.NameKK,
+			NameRU:   c.NameRU,
+			Address:  c.Address,
 		}
 		for _, cat := range cats {
 			branch.Categories = append(branch.Categories, models.Category{

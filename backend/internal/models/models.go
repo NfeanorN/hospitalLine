@@ -14,7 +14,11 @@ type Category struct {
 
 type Branch struct {
 	ID         string     `json:"id"`
+	Slug       string     `json:"slug,omitempty"`
 	Name       string     `json:"name"`
+	NameKK     string     `json:"name_kk,omitempty"`
+	NameRU     string     `json:"name_ru,omitempty"`
+	Address    string     `json:"address,omitempty"`
 	Categories []Category `json:"categories"`
 }
 

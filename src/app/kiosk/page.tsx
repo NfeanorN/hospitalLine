@@ -6,12 +6,10 @@ import { flushSync } from "react-dom";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
 import { TicketPrintView } from "@/components/TicketPrintView";
-import { Button } from "@/components/ui/Button";
 import { useBranch } from "@/hooks/useBranch";
 import { useSettings } from "@/hooks/useSettings";
 import { createTicket } from "@/lib/api";
 import {
-  DEFAULT_BRANCH_ID,
   LAB_CATEGORY_ID,
   REG_CATEGORY_ID,
 } from "@/lib/constants";
@@ -21,7 +19,9 @@ import type { Category, Ticket } from "@/lib/types";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
-type View = "main" | "lab-room";
+function roomLoadingKey(categoryId: string, room?: string) {
+  return room ? `${categoryId}:${room}` : categoryId;
+}
 
 function RegIcon() {
   return (
@@ -63,10 +63,8 @@ const categoryMeta: Record<
 
 export default function KioskPage() {
   const { t, locale } = useI18n();
-  const { branch } = useBranch();
-  const { labRooms, settings } = useSettings();
-  const [view, setView] = useState<View>("main");
-  const [room, setRoom] = useState("");
+  const { branch, branchId } = useBranch();
+  const { labRooms, settings } = useSettings(branchId);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [requestPrint, setRequestPrint] = useState(false);
@@ -80,11 +78,12 @@ export default function KioskPage() {
   }, [branch]);
 
   async function issueTicket(cat: Category, cabinet?: string) {
-    setLoadingId(cat.id);
+    const loadKey = roomLoadingKey(cat.id, cabinet);
+    setLoadingId(loadKey);
     setError(null);
     try {
       const created = await createTicket(
-        DEFAULT_BRANCH_ID,
+        branchId,
         cat.id,
         1,
         cat.id === LAB_CATEGORY_ID ? cabinet : undefined,
@@ -93,8 +92,6 @@ export default function KioskPage() {
         setTicket(created);
         setRequestPrint(true);
       });
-      setView("main");
-      setRoom("");
     } catch (err) {
       setError(err instanceof Error ? err.message : t.error);
     } finally {
@@ -102,24 +99,19 @@ export default function KioskPage() {
     }
   }
 
-  function handleSelect(cat: Category) {
-    if (cat.id === LAB_CATEGORY_ID) {
-      setRoom("");
-      setError(null);
-      setView("lab-room");
-      return;
-    }
+  function handleRegSelect(cat: Category) {
     issueTicket(cat);
   }
 
-  function handleLabConfirm() {
-    const lab = categories.find((c) => c.id === LAB_CATEGORY_ID);
-    const trimmed = room.trim();
-    if (!lab || !trimmed) return;
-    issueTicket(lab, trimmed);
+  function handleLabRoomSelect(lab: Category, roomId: string) {
+    issueTicket(lab, roomId);
   }
 
-  const labMeta = categoryMeta.b;
+  const labCategory = categories.find((c) => c.id === LAB_CATEGORY_ID);
+  const regCategory = categories.find((c) => c.id === REG_CATEGORY_ID);
+  const labLabel = labCategory
+    ? categoryDisplayName(settings, locale, LAB_CATEGORY_ID)
+    : "";
   const heroSrc = `${basePath}/brand/hero-doctor.jpg`;
 
   return (
@@ -157,10 +149,10 @@ export default function KioskPage() {
             {t.kioskSubtitle}
           </p>
 
-          {view === "main" ? (
-            <div className="mt-10 grid gap-4 sm:grid-cols-2">
-              {categories.map((cat) => {
-                const busy = loadingId === cat.id;
+          <div className="mt-10 grid gap-4 sm:grid-cols-2">
+              {regCategory && (() => {
+                const cat = regCategory;
+                const busy = loadingId === roomLoadingKey(cat.id);
                 const meta = categoryMeta[cat.id];
                 const Icon = meta?.icon ?? RegIcon;
 
@@ -169,7 +161,7 @@ export default function KioskPage() {
                     key={cat.id}
                     type="button"
                     disabled={!!loadingId}
-                    onClick={() => handleSelect(cat)}
+                    onClick={() => handleRegSelect(cat)}
                     className="group flex min-h-[200px] flex-col items-start rounded-2xl border border-[var(--border)] bg-white p-6 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99] disabled:opacity-60 sm:min-h-[240px] sm:p-7"
                   >
                     <span
@@ -194,85 +186,50 @@ export default function KioskPage() {
                     </span>
                   </button>
                 );
-              })}
-            </div>
-          ) : (
-            <div className="mt-10 max-w-xl rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm sm:p-8">
-              <div className="flex items-start gap-4">
-                <span
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm"
-                  style={{ backgroundColor: labMeta.color }}
-                >
-                  <LabIcon />
-                </span>
-                <div>
-                  <h2 className="text-2xl font-extrabold text-[var(--fg)]">
-                    {t.kioskRoomTitle}
-                  </h2>
-                  <p className="mt-1 text-[var(--fg-muted)]">
-                    {categoryDisplayName(settings, locale, LAB_CATEGORY_ID)}
-                  </p>
-                </div>
-              </div>
+              })()}
 
-              <div className="mt-6 flex flex-wrap gap-3">
-                {labRooms.map((preset) => {
-                  const selected = room === preset.id;
+              {labCategory &&
+                labRooms.map((preset) => {
+                  const busy =
+                    loadingId === roomLoadingKey(LAB_CATEGORY_ID, preset.id);
+                  const meta = categoryMeta.b;
+                  const Icon = LabIcon;
+
                   return (
                     <button
-                      key={preset.id}
+                      key={`lab-${preset.id}`}
                       type="button"
-                      onClick={() => setRoom(preset.id)}
-                      className={`min-w-[5.5rem] rounded-2xl border-2 px-5 py-4 text-xl font-extrabold transition ${
-                        selected
-                          ? "border-[var(--accent)] bg-[var(--accent-light)] text-[var(--accent)] shadow-sm"
-                          : "border-[var(--border)] bg-white text-[var(--fg)] hover:border-[var(--border-strong)]"
-                      }`}
+                      disabled={!!loadingId}
+                      onClick={() => handleLabRoomSelect(labCategory, preset.id)}
+                      className="group flex min-h-[200px] flex-col items-start rounded-2xl border border-[var(--border)] bg-white p-6 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99] disabled:opacity-60 sm:min-h-[240px] sm:p-7"
                     >
-                      {preset.name}
+                      <span
+                        className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-sm transition group-hover:scale-105"
+                        style={{ backgroundColor: meta.color }}
+                      >
+                        <Icon />
+                      </span>
+                      <span
+                        className="mb-3 block h-1 w-10 rounded-full"
+                        style={{ backgroundColor: meta.color }}
+                        aria-hidden
+                      />
+                      <span className="text-2xl font-extrabold text-[var(--fg)] sm:text-3xl">
+                        {preset.name}
+                      </span>
+                      <span className="mt-2 text-base font-semibold text-[var(--fg-muted)]">
+                        {labLabel}
+                      </span>
+                      <span
+                        className="mt-3 text-sm font-bold uppercase tracking-wider"
+                        style={{ color: meta.color }}
+                      >
+                        {busy ? t.printing : t.getTicket}
+                      </span>
                     </button>
                   );
                 })}
-              </div>
-
-              <label className="mt-5 flex flex-col gap-2">
-                <span className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--fg-subtle)]">
-                  {t.room}
-                </span>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={room}
-                  onChange={(e) => setRoom(e.target.value)}
-                  placeholder={t.kioskRoomPlaceholder}
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-4 py-4 text-center text-2xl font-extrabold tracking-wide focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/25"
-                />
-              </label>
-
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <Button
-                  variant="secondary"
-                  fullWidth
-                  size="lg"
-                  onClick={() => {
-                    setView("main");
-                    setRoom("");
-                    setError(null);
-                  }}
-                >
-                  {t.kioskBack}
-                </Button>
-                <Button
-                  fullWidth
-                  size="lg"
-                  disabled={!room.trim() || !!loadingId}
-                  onClick={handleLabConfirm}
-                >
-                  {loadingId ? t.printing : t.getTicket}
-                </Button>
-              </div>
             </div>
-          )}
 
           {error && (
             <p className="mt-6 max-w-xl rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">

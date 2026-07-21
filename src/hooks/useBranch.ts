@@ -2,31 +2,76 @@
 
 import { useEffect, useState } from "react";
 import { DEFAULT_BRANCH, DEFAULT_BRANCH_ID } from "@/lib/constants";
-import { getBranches } from "@/lib/api";
+import { getClinicSlugFromLocation, branchDisplayName } from "@/lib/clinic";
+import { getBranches, getClinics } from "@/lib/api";
+import { useI18n } from "@/lib/i18n/context";
 import type { Branch } from "@/lib/types";
 
 function getClinicIdFromEnv(): string | null {
-  const envId = process.env.NEXT_PUBLIC_CLINIC_ID;
-  if (envId) return envId;
-  return null;
+  const envId = process.env.NEXT_PUBLIC_CLINIC_ID?.trim();
+  return envId || null;
 }
 
 export function useBranch() {
+  const { locale } = useI18n();
   const [branch, setBranch] = useState<Branch>(DEFAULT_BRANCH);
+  const [branchId, setBranchId] = useState(DEFAULT_BRANCH_ID);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const clinicId = getClinicIdFromEnv();
-    getBranches()
-      .then((branches) => {
-        const target = clinicId ?? DEFAULT_BRANCH_ID;
-        setBranch(
-          branches.find((b) => b.id === target) ??
-            branches[0] ??
-            DEFAULT_BRANCH,
-        );
-      })
-      .catch(() => setBranch(DEFAULT_BRANCH));
-  }, []);
+    let active = true;
+    const slug = getClinicSlugFromLocation();
+    const envId = getClinicIdFromEnv();
 
-  return { branch };
+    Promise.all([getClinics().catch(() => []), getBranches().catch(() => [])])
+      .then(([clinics, branches]) => {
+        if (!active) return;
+
+        let picked: Branch | undefined;
+
+        if (clinics.length > 0) {
+          const clinic =
+            (slug && clinics.find((c) => c.slug.toLowerCase() === slug)) ||
+            (envId && clinics.find((c) => c.id === envId)) ||
+            clinics[0];
+          picked = branches.find((b) => b.id === clinic.id) ?? {
+            id: clinic.id,
+            slug: clinic.slug,
+            name: clinic.name_ru,
+            name_kk: clinic.name_kk,
+            name_ru: clinic.name_ru,
+            address: clinic.address,
+            categories: DEFAULT_BRANCH.categories,
+          };
+        } else {
+          picked =
+            (slug && branches.find((b) => b.slug?.toLowerCase() === slug)) ||
+            (envId && branches.find((b) => b.id === envId)) ||
+            branches.find((b) => b.id === DEFAULT_BRANCH_ID) ||
+            branches[0];
+        }
+
+        const next = picked ?? DEFAULT_BRANCH;
+        setBranch({
+          ...next,
+          name: branchDisplayName(next, locale),
+        });
+        setBranchId(next.id);
+      })
+      .catch(() => {
+        if (active) {
+          setBranch(DEFAULT_BRANCH);
+          setBranchId(DEFAULT_BRANCH_ID);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [locale]);
+
+  return { branch, branchId, loading };
 }

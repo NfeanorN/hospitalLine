@@ -11,6 +11,7 @@ import (
 )
 
 type persistedData struct {
+	Clinics        []models.Clinic                  `json:"clinics"`
 	Tickets        map[string][]models.Ticket       `json:"tickets"`
 	Counters       map[string]map[string]int        `json:"counters"`
 	Current        map[string]map[string]string     `json:"current"`
@@ -38,6 +39,10 @@ func (s *Store) loadFromDisk() {
 		return
 	}
 
+	if data.Clinics != nil && len(data.Clinics) > 0 {
+		s.clinics = data.Clinics
+		s.syncBranchesFromClinicsLocked()
+	}
 	if data.Tickets != nil {
 		s.tickets = data.Tickets
 	}
@@ -55,29 +60,7 @@ func (s *Store) loadFromDisk() {
 	s.lastQueueReset = data.LastQueueReset
 
 	for _, b := range s.branches {
-		if s.tickets[b.ID] == nil {
-			s.tickets[b.ID] = []models.Ticket{}
-		}
-		if s.counters[b.ID] == nil {
-			s.counters[b.ID] = make(map[string]int)
-		}
-		if s.current[b.ID] == nil {
-			s.current[b.ID] = make(map[string]string)
-		}
-		if _, ok := s.settings[b.ID]; !ok {
-			s.settings[b.ID] = defaultSettings()
-		}
-		for _, c := range b.Categories {
-			if _, ok := s.counters[b.ID][c.ID]; !ok {
-				s.counters[b.ID][c.ID] = 0
-			}
-			if c.ID != regCategoryID {
-				if _, ok := s.current[b.ID][c.ID]; !ok {
-					s.current[b.ID][c.ID] = ""
-				}
-			}
-		}
-		s.syncRegWindowsLocked(b.ID)
+		s.initClinicStateLocked(b.ID)
 	}
 
 	if s.migrateTicketLettersLocked() {
@@ -106,6 +89,7 @@ func (s *Store) migrateTicketLettersLocked() bool {
 func (s *Store) saveToDisk() {
 	s.mu.RLock()
 	data := persistedData{
+		Clinics:        s.clinics,
 		Tickets:        s.tickets,
 		Counters:       s.counters,
 		Current:        s.current,

@@ -6,7 +6,11 @@ export type Category = {
 
 export type Branch = {
   id: string;
+  slug?: string;
   name: string;
+  name_kk?: string;
+  name_ru?: string;
+  address?: string;
   categories: Category[];
 };
 

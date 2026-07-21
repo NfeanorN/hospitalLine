@@ -9,8 +9,8 @@ import { useSettings } from "@/hooks/useSettings";
 import { TicketSlip } from "@/components/TicketSlip";
 import { nextLabRoomId, nextRegWindowId, categoryDisplayName, printBranchName } from "@/lib/settings";
 import { useI18n } from "@/lib/i18n/context";
-import { getBranches } from "@/lib/api";
-import type { Branch, CabinetItem } from "@/lib/types";
+import { getClinics, createClinic, updateClinic } from "@/lib/api";
+import type { CabinetItem, Clinic } from "@/lib/types";
 import { DEFAULT_BRANCH_ID } from "@/lib/constants";
 
 function ItemRow({
@@ -69,24 +69,32 @@ function ItemRow({
 
 export default function AdminPage() {
   const { t, locale } = useI18n();
-  const [branches, setBranches] = useState<Branch[]>([]);
+  const [clinics, setClinics] = useState<Clinic[]>([]);
   const [selectedBranchId, setSelectedBranchId] = useState(DEFAULT_BRANCH_ID);
-  const { settings, save, loading } = useSettings(selectedBranchId);
+  const [clinicDraft, setClinicDraft] = useState<Clinic | null>(null);
+  const [clinicBusy, setClinicBusy] = useState(false);
+  const { settings, save, loading, refresh } = useSettings(selectedBranchId);
   const [draft, setDraft] = useState(settings);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
 
+  async function reloadClinics() {
+    const c = await getClinics();
+    setClinics(c);
+    if (c.length > 0 && !c.some((cl) => cl.id === selectedBranchId)) {
+      setSelectedBranchId(c[0].id);
+    }
+  }
+
   useEffect(() => {
-    getBranches()
-      .then((b) => {
-        setBranches(b);
-        if (b.length > 0 && !b.some((br) => br.id === selectedBranchId)) {
-          setSelectedBranchId(b[0].id);
-        }
-      })
-      .catch(() => {});
+    reloadClinics().catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const clinic = clinics.find((c) => c.id === selectedBranchId);
+    setClinicDraft(clinic ? { ...clinic } : null);
+  }, [clinics, selectedBranchId]);
 
   useEffect(() => {
     if (!dirty) setDraft(settings);
@@ -96,6 +104,44 @@ export default function AdminPage() {
     setDraft(next);
     setDirty(true);
     setMessage(null);
+  }
+
+  async function handleSaveClinic() {
+    if (!clinicDraft) return;
+    setClinicBusy(true);
+    setMessage(null);
+    try {
+      await updateClinic(clinicDraft.id, clinicDraft);
+      await reloadClinics();
+      await refresh();
+      setMessage(t.adminSaved);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : t.error);
+    } finally {
+      setClinicBusy(false);
+    }
+  }
+
+  async function handleAddClinic() {
+    const slug = `pol${clinics.length + 1}`;
+    setClinicBusy(true);
+    setMessage(null);
+    try {
+      const created = await createClinic({
+        id: "",
+        slug,
+        name_kk: `Жаңа филиал ${clinics.length + 1}`,
+        name_ru: `Новый филиал ${clinics.length + 1}`,
+        address: "",
+      });
+      await reloadClinics();
+      setSelectedBranchId(created.id);
+      setMessage(t.adminSaved);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : t.error);
+    } finally {
+      setClinicBusy(false);
+    }
   }
 
   async function handleSave() {
@@ -123,30 +169,101 @@ export default function AdminPage() {
         <h1 className="text-3xl font-extrabold text-[var(--fg)]">{t.adminTitle}</h1>
         <p className="mt-2 text-[var(--fg-muted)]">{t.adminSubtitle}</p>
 
-        {branches.length > 1 && (
+        {clinics.length > 0 && (
           <div className="mt-4">
             <p className="mb-2 text-sm font-bold text-[var(--fg)]">{t.adminSelectClinic}</p>
-            <div className="flex gap-2 rounded-2xl border border-[var(--border)] bg-white p-1.5 shadow-sm">
-              {branches.map((b) => (
+            <div className="flex flex-wrap gap-2 rounded-2xl border border-[var(--border)] bg-white p-1.5 shadow-sm">
+              {clinics.map((c) => (
                 <button
-                  key={b.id}
+                  key={c.id}
                   type="button"
                   onClick={() => {
-                    setSelectedBranchId(b.id);
+                    setSelectedBranchId(c.id);
                     setDirty(false);
                     setMessage(null);
                   }}
-                  className={`flex-1 rounded-xl px-4 py-3 text-sm font-bold transition ${
-                    selectedBranchId === b.id
+                  className={`rounded-xl px-4 py-3 text-sm font-bold transition ${
+                    selectedBranchId === c.id
                       ? "bg-[var(--primary)] text-white shadow-md"
                       : "text-[var(--fg-muted)] hover:bg-[var(--primary-light)]"
                   }`}
                 >
-                  {b.name}
+                  {locale === "kk" ? c.name_kk : c.name_ru}
                 </button>
               ))}
             </div>
           </div>
+        )}
+
+        {clinicDraft && (
+          <Card padding="lg" className="mt-6 space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-extrabold text-[var(--fg)]">{t.adminClinics}</h2>
+                <p className="mt-1 text-sm text-[var(--fg-muted)]">{t.adminClinicsDesc}</p>
+              </div>
+              <Button variant="secondary" size="sm" disabled={clinicBusy} onClick={handleAddClinic}>
+                + {t.adminAddClinic}
+              </Button>
+            </div>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+                {t.adminClinicSlug}
+              </span>
+              <input
+                type="text"
+                value={clinicDraft.slug}
+                onChange={(e) =>
+                  setClinicDraft({ ...clinicDraft, slug: e.target.value.toLowerCase() })
+                }
+                className="rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+              />
+              <span className="text-xs text-[var(--fg-subtle)]">
+                {t.adminClinicUrlHint.replace("{slug}", clinicDraft.slug || "pol1")}
+              </span>
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+                {t.adminClinicNameKk}
+              </span>
+              <input
+                type="text"
+                value={clinicDraft.name_kk}
+                onChange={(e) => setClinicDraft({ ...clinicDraft, name_kk: e.target.value })}
+                className="rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+                {t.adminClinicNameRu}
+              </span>
+              <input
+                type="text"
+                value={clinicDraft.name_ru}
+                onChange={(e) => setClinicDraft({ ...clinicDraft, name_ru: e.target.value })}
+                className="rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+                {t.adminClinicAddress}
+              </span>
+              <input
+                type="text"
+                value={clinicDraft.address}
+                onChange={(e) => setClinicDraft({ ...clinicDraft, address: e.target.value })}
+                className="rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+              />
+            </label>
+
+            <Button fullWidth disabled={clinicBusy} onClick={handleSaveClinic}>
+              {clinicBusy ? t.loading : t.adminSaveClinic}
+            </Button>
+          </Card>
         )}
 
         {loading ? (

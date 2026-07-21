@@ -186,67 +186,25 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, settings)
 }
 
-// --- Clinic CRUD ---
-
-func (h *Handler) GetClinics(w http.ResponseWriter, r *http.Request) {
-	if h.pgStore == nil {
-		writeError(w, http.StatusNotImplemented, "postgres not configured")
-		return
-	}
-	clinics, err := h.pgStore.GetClinics()
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	if clinics == nil {
-		clinics = []models.Clinic{}
-	}
-	writeJSON(w, clinics)
+type clinicBackend interface {
+	GetClinics() ([]models.Clinic, error)
+	GetClinicByID(id string) (*models.Clinic, error)
+	CreateClinic(c models.Clinic) (*models.Clinic, error)
+	UpdateClinic(c models.Clinic) (*models.Clinic, error)
 }
 
-func (h *Handler) GetClinic(w http.ResponseWriter, r *http.Request) {
-	if h.pgStore == nil {
-		writeError(w, http.StatusNotImplemented, "postgres not configured")
-		return
+func (h *Handler) clinicStore() clinicBackend {
+	if h.pgStore != nil {
+		return h.pgStore
 	}
-	id := r.PathValue("clinicID")
-	clinic, err := h.pgStore.GetClinicByID(id)
-	if err != nil {
-		writeError(w, http.StatusNotFound, "clinic not found")
-		return
+	if s, ok := h.store.(*store.Store); ok {
+		return s
 	}
-	writeJSON(w, clinic)
+	return nil
 }
 
-func (h *Handler) CreateClinic(w http.ResponseWriter, r *http.Request) {
-	if h.pgStore == nil {
-		writeError(w, http.StatusNotImplemented, "postgres not configured")
-		return
-	}
-	var c models.Clinic
-	if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request body")
-		return
-	}
-	if c.Slug == "" || c.ID == "" {
-		writeError(w, http.StatusBadRequest, "id and slug required")
-		return
-	}
-	created, err := h.pgStore.CreateClinic(c)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-
-	cats := []models.Category{
-		{ID: "a", CodePrefix: "T", NameKK: "Тіркеу", NameRU: "Регистратура", Color: "#2563eb", SortOrder: 0},
-		{ID: "b", CodePrefix: "Z", NameKK: "Зертхана", NameRU: "Лаборатория", Color: "#ea580c", SortOrder: 1},
-	}
-	for _, cat := range cats {
-		h.pgStore.UpsertCategory(c.ID, cat)
-	}
-
-	def := models.BranchSettings{
+func defaultClinicSettings(c models.Clinic) models.BranchSettings {
+	return models.BranchSettings{
 		BranchNameKK:   c.NameKK,
 		BranchNameRU:   c.NameRU,
 		CatRegKK:       "Тіркеу",
@@ -262,18 +220,79 @@ func (h *Handler) CreateClinic(w http.ResponseWriter, r *http.Request) {
 		RegWindows:     []models.CabinetItem{{ID: "1", Name: "1"}, {ID: "2", Name: "2"}, {ID: "3", Name: "3"}},
 		LabRooms:       []models.CabinetItem{{ID: "205", Name: "205"}, {ID: "206", Name: "206"}},
 	}
-	def.BranchNameKK = c.NameKK
-	def.BranchNameRU = c.NameRU
-	def.PrintBranchKK = c.NameKK
-	def.PrintBranchRU = c.NameRU
-	h.pgStore.SaveSettings(c.ID, def)
+}
+
+func (h *Handler) GetClinics(w http.ResponseWriter, r *http.Request) {
+	cs := h.clinicStore()
+	if cs == nil {
+		writeError(w, http.StatusNotImplemented, "clinics not available")
+		return
+	}
+	clinics, err := cs.GetClinics()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if clinics == nil {
+		clinics = []models.Clinic{}
+	}
+	writeJSON(w, clinics)
+}
+
+func (h *Handler) GetClinic(w http.ResponseWriter, r *http.Request) {
+	cs := h.clinicStore()
+	if cs == nil {
+		writeError(w, http.StatusNotImplemented, "clinics not available")
+		return
+	}
+	id := r.PathValue("clinicID")
+	clinic, err := cs.GetClinicByID(id)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "clinic not found")
+		return
+	}
+	writeJSON(w, clinic)
+}
+
+func (h *Handler) CreateClinic(w http.ResponseWriter, r *http.Request) {
+	cs := h.clinicStore()
+	if cs == nil {
+		writeError(w, http.StatusNotImplemented, "clinics not available")
+		return
+	}
+	var c models.Clinic
+	if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if c.Slug == "" {
+		writeError(w, http.StatusBadRequest, "slug required")
+		return
+	}
+	created, err := cs.CreateClinic(c)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	if h.pgStore != nil {
+		cats := []models.Category{
+			{ID: "a", CodePrefix: "T", NameKK: "Тіркеу", NameRU: "Регистратура", Color: "#2563eb", SortOrder: 0},
+			{ID: "b", CodePrefix: "Z", NameKK: "Зертхана", NameRU: "Лаборатория", Color: "#ea580c", SortOrder: 1},
+		}
+		for _, cat := range cats {
+			h.pgStore.UpsertCategory(created.ID, cat)
+		}
+		h.pgStore.SaveSettings(created.ID, defaultClinicSettings(*created))
+	}
 
 	writeJSON(w, created)
 }
 
 func (h *Handler) UpdateClinic(w http.ResponseWriter, r *http.Request) {
-	if h.pgStore == nil {
-		writeError(w, http.StatusNotImplemented, "postgres not configured")
+	cs := h.clinicStore()
+	if cs == nil {
+		writeError(w, http.StatusNotImplemented, "clinics not available")
 		return
 	}
 	id := r.PathValue("clinicID")
@@ -283,7 +302,7 @@ func (h *Handler) UpdateClinic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c.ID = id
-	updated, err := h.pgStore.UpdateClinic(c)
+	updated, err := cs.UpdateClinic(c)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return

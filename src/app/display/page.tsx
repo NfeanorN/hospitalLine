@@ -9,7 +9,6 @@ import { useBranch } from "@/hooks/useBranch";
 import { useBranchState } from "@/hooks/useBranchState";
 import { useSettings } from "@/hooks/useSettings";
 import {
-  DEFAULT_BRANCH_ID,
   LAB_CATEGORY_ID,
   REG_CATEGORY_ID,
 } from "@/lib/constants";
@@ -18,9 +17,9 @@ import { useI18n } from "@/lib/i18n/context";
 
 export default function DisplayPage() {
   const { t, localeTag, locale } = useI18n();
-  const { branch } = useBranch();
-  const { state, connected } = useBranchState(DEFAULT_BRANCH_ID);
-  const { regWindows, settings } = useSettings();
+  const { branch, branchId } = useBranch();
+  const { state, connected } = useBranchState(branchId);
+  const { regWindows, settings } = useSettings(branchId);
 
   const now = new Date().toLocaleTimeString(localeTag, {
     hour: "2-digit",
