@@ -46,8 +46,7 @@ func defaultSettings() models.BranchSettings {
 			{ID: "3", Name: "3"},
 		},
 		LabRooms: []models.CabinetItem{
-			{ID: "205", Name: "205"},
-			{ID: "206", Name: "206"},
+			{ID: "212", Name: "212"},
 		},
 	}
 }

@@ -49,7 +49,7 @@ export function TicketPrintView({
     hour12: false,
   });
   const roomLine =
-    ticket.room?.trim() && `${t.room}: ${ticket.room}`;
+    ticket.room?.trim() && `${t.room} №${ticket.room}`;
 
   const slipProps = useMemo(
     () => ({

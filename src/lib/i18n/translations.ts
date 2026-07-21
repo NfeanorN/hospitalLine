@@ -49,7 +49,7 @@ export const translations = {
     getTicket: "🎫 Получить талон",
     printing: "Печатаем талон…",
     kioskRoomTitle: "Укажите кабинет",
-    kioskRoomPlaceholder: "напр. 205",
+    kioskRoomPlaceholder: "напр. 212",
     kioskBack: "Назад",
     room: "Кабинет",
 
@@ -234,9 +234,9 @@ export const translations = {
     getTicket: "🎫 Талон алу",
     printing: "Талон басып шығарылуда…",
     kioskRoomTitle: "Кабинетті көрсетіңіз",
-    kioskRoomPlaceholder: "мыс. 205",
+    kioskRoomPlaceholder: "мыс. 212",
     kioskBack: "Артқа",
-    room: "Бөлме",
+    room: "Кабинет",
 
     staffBadge: "Қызметкер",
     staffTitle: "Кезекті басқару",

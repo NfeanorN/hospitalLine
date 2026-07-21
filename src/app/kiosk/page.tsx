@@ -189,7 +189,9 @@ export default function KioskPage() {
               })()}
 
               {labCategory &&
-                labRooms.map((preset) => {
+                labRooms[0] &&
+                (() => {
+                  const preset = labRooms[0];
                   const busy =
                     loadingId === roomLoadingKey(LAB_CATEGORY_ID, preset.id);
                   const meta = categoryMeta.b;
@@ -215,10 +217,10 @@ export default function KioskPage() {
                         aria-hidden
                       />
                       <span className="text-2xl font-extrabold text-[var(--fg)] sm:text-3xl">
-                        {preset.name}
+                        {labLabel}
                       </span>
                       <span className="mt-2 text-base font-semibold text-[var(--fg-muted)]">
-                        {labLabel}
+                        {t.room} №{preset.name}
                       </span>
                       <span
                         className="mt-3 text-sm font-bold uppercase tracking-wider"
@@ -228,7 +230,7 @@ export default function KioskPage() {
                       </span>
                     </button>
                   );
-                })}
+                })()}
             </div>
 
           {error && (
