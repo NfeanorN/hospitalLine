@@ -302,7 +302,7 @@ func (s *PGStore) GetBranchState(clinicID string) (*models.BranchState, bool) {
 
 func (s *PGStore) getActiveTickets(clinicID string) []models.Ticket {
 	rows, err := s.pool.Query(s.ctx(),
-		`SELECT id, clinic_id, category_id, number, code, party_size, room, window, status, created_at, called_at
+		`SELECT id, clinic_id, category_id, number, code, party_size, room, "window", status, created_at, called_at
 		 FROM tickets WHERE clinic_id=$1 AND status IN ('waiting','called')
 		 ORDER BY created_at`, clinicID)
 	if err != nil {
@@ -466,9 +466,9 @@ func (s *PGStore) CallNext(clinicID, categoryID, window string) (*models.Ticket,
 
 	var t models.Ticket
 	err := s.pool.QueryRow(s.ctx(),
-		`UPDATE tickets SET status='called', called_at=now(), window=$3
+		`UPDATE tickets SET status='called', called_at=now(), "window"=$3
 		 WHERE id = (SELECT id FROM tickets WHERE clinic_id=$1 AND category_id=$2 AND status='waiting' ORDER BY created_at LIMIT 1)
-		 RETURNING id, clinic_id, category_id, number, code, party_size, room, window, status, created_at, called_at`,
+		 RETURNING id, clinic_id, category_id, number, code, party_size, room, "window", status, created_at, called_at`,
 		clinicID, categoryID, window).
 		Scan(&t.ID, &t.BranchID, &t.CategoryID, &t.Number, &t.Code, &t.PartySize, &t.Room, &t.Window, &t.Status, &t.CreatedAt, &t.CalledAt)
 	if err != nil {
@@ -495,7 +495,7 @@ func (s *PGStore) CompleteCurrent(clinicID, categoryID, window string) (*models.
 	err := s.pool.QueryRow(s.ctx(),
 		`UPDATE tickets SET status='served', served_at=now()
 		 WHERE id=$1
-		 RETURNING id, clinic_id, category_id, number, code, party_size, room, window, status, created_at, called_at`,
+		 RETURNING id, clinic_id, category_id, number, code, party_size, room, "window", status, created_at, called_at`,
 		ticketID).
 		Scan(&t.ID, &t.BranchID, &t.CategoryID, &t.Number, &t.Code, &t.PartySize, &t.Room, &t.Window, &t.Status, &t.CreatedAt, &t.CalledAt)
 	if err != nil {
@@ -532,7 +532,7 @@ func (s *PGStore) RecallByID(clinicID, ticketID, categoryID, window string) (*mo
 	key := slotKey(categoryID, window)
 	s.setCurrent(clinicID, key, ticketID)
 	if window != "" {
-		s.pool.Exec(s.ctx(), `UPDATE tickets SET window=$2 WHERE id=$1`, ticketID, window)
+		s.pool.Exec(s.ctx(), `UPDATE tickets SET "window"=$2 WHERE id=$1`, ticketID, window)
 		t.Window = window
 	}
 	return t, nil
@@ -549,7 +549,7 @@ func (s *PGStore) GetTicket(ticketID string) (*models.Ticket, bool) {
 func (s *PGStore) getTicketByID(ticketID string) (*models.Ticket, error) {
 	var t models.Ticket
 	err := s.pool.QueryRow(s.ctx(),
-		`SELECT id, clinic_id, category_id, number, code, party_size, room, window, status, created_at, called_at
+		`SELECT id, clinic_id, category_id, number, code, party_size, room, "window", status, created_at, called_at
 		 FROM tickets WHERE id=$1`, ticketID).
 		Scan(&t.ID, &t.BranchID, &t.CategoryID, &t.Number, &t.Code, &t.PartySize, &t.Room, &t.Window, &t.Status, &t.CreatedAt, &t.CalledAt)
 	if err != nil {

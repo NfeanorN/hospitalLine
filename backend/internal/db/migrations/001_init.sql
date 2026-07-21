@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS tickets (
     code        TEXT NOT NULL,
     party_size  INT NOT NULL DEFAULT 1,
     room        TEXT NOT NULL DEFAULT '',
-    window      TEXT NOT NULL DEFAULT '',
+    "window"    TEXT NOT NULL DEFAULT '',
     status      TEXT NOT NULL DEFAULT 'waiting',
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     called_at   TIMESTAMPTZ,
