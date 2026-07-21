@@ -1,5 +1,7 @@
 "use client";
 
+import { assetPath } from "@/lib/assetPath";
+
 type Props = {
   size?: number;
   className?: string;
@@ -14,8 +16,8 @@ export function ApplePulseMark({
 }: Props) {
   const src =
     variant === "print"
-      ? "/brand/logo-apple-print.png"
-      : "/brand/logo-apple.png";
+      ? assetPath("/brand/logo-apple-print.png")
+      : assetPath("/brand/logo-apple.png");
 
   return (
     // eslint-disable-next-line @next/next/no-img-element

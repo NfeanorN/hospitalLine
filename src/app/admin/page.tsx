@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/Button";
@@ -9,7 +9,9 @@ import { useSettings } from "@/hooks/useSettings";
 import { TicketSlip } from "@/components/TicketSlip";
 import { nextLabRoomId, nextRegWindowId, categoryDisplayName, printBranchName } from "@/lib/settings";
 import { useI18n } from "@/lib/i18n/context";
-import type { CabinetItem } from "@/lib/types";
+import { getBranches } from "@/lib/api";
+import type { Branch, CabinetItem } from "@/lib/types";
+import { DEFAULT_BRANCH_ID } from "@/lib/constants";
 
 function ItemRow({
   item,
@@ -67,11 +69,24 @@ function ItemRow({
 
 export default function AdminPage() {
   const { t, locale } = useI18n();
-  const { settings, save, loading } = useSettings();
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [selectedBranchId, setSelectedBranchId] = useState(DEFAULT_BRANCH_ID);
+  const { settings, save, loading } = useSettings(selectedBranchId);
   const [draft, setDraft] = useState(settings);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
+
+  useEffect(() => {
+    getBranches()
+      .then((b) => {
+        setBranches(b);
+        if (b.length > 0 && !b.some((br) => br.id === selectedBranchId)) {
+          setSelectedBranchId(b[0].id);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!dirty) setDraft(settings);
@@ -107,6 +122,32 @@ export default function AdminPage() {
 
         <h1 className="text-3xl font-extrabold text-[var(--fg)]">{t.adminTitle}</h1>
         <p className="mt-2 text-[var(--fg-muted)]">{t.adminSubtitle}</p>
+
+        {branches.length > 1 && (
+          <div className="mt-4">
+            <p className="mb-2 text-sm font-bold text-[var(--fg)]">{t.adminSelectClinic}</p>
+            <div className="flex gap-2 rounded-2xl border border-[var(--border)] bg-white p-1.5 shadow-sm">
+              {branches.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedBranchId(b.id);
+                    setDirty(false);
+                    setMessage(null);
+                  }}
+                  className={`flex-1 rounded-xl px-4 py-3 text-sm font-bold transition ${
+                    selectedBranchId === b.id
+                      ? "bg-[var(--primary)] text-white shadow-md"
+                      : "text-[var(--fg-muted)] hover:bg-[var(--primary-light)]"
+                  }`}
+                >
+                  {b.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {loading ? (
           <p className="mt-10 text-[var(--fg-muted)]">{t.loading}</p>

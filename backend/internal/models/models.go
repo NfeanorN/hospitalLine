@@ -3,15 +3,42 @@ package models
 import "time"
 
 type Category struct {
-	ID    string `json:"id"`
-	Label string `json:"label"`
-	Color string `json:"color"`
+	ID         string `json:"id"`
+	Label      string `json:"label"`
+	Color      string `json:"color"`
+	CodePrefix string `json:"code_prefix,omitempty"`
+	NameKK     string `json:"name_kk,omitempty"`
+	NameRU     string `json:"name_ru,omitempty"`
+	SortOrder  int    `json:"sort_order,omitempty"`
 }
 
 type Branch struct {
 	ID         string     `json:"id"`
 	Name       string     `json:"name"`
 	Categories []Category `json:"categories"`
+}
+
+type Clinic struct {
+	ID        string    `json:"id"`
+	Slug      string    `json:"slug"`
+	NameKK    string    `json:"name_kk"`
+	NameRU    string    `json:"name_ru"`
+	Address   string    `json:"address"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type Room struct {
+	ID         string `json:"id"`
+	CategoryID string `json:"category_id"`
+	Name       string `json:"name"`
+	SortOrder  int    `json:"sort_order"`
+}
+
+type Window struct {
+	ID         string `json:"id"`
+	CategoryID string `json:"category_id"`
+	Name       string `json:"name"`
+	SortOrder  int    `json:"sort_order"`
 }
 
 type TicketStatus string

@@ -12,6 +12,7 @@ import type {
   Branch,
   BranchSettings,
   BranchState,
+  Clinic,
   Ticket,
   TicketStatusResponse,
 } from "./types";
@@ -226,4 +227,28 @@ export function categoryLabel(id: string) {
     b: "B",
   };
   return map[id] ?? id.toUpperCase();
+}
+
+// --- Clinic API ---
+
+export function getClinics() {
+  return request<Clinic[]>("/api/clinics");
+}
+
+export function getClinic(id: string) {
+  return request<Clinic>(`/api/clinics/${id}`);
+}
+
+export function createClinic(clinic: Omit<Clinic, "created_at">) {
+  return request<Clinic>("/api/clinics", {
+    method: "POST",
+    body: JSON.stringify(clinic),
+  });
+}
+
+export function updateClinic(id: string, clinic: Partial<Clinic>) {
+  return request<Clinic>(`/api/clinics/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(clinic),
+  });
 }

@@ -59,6 +59,15 @@ export type CabinetItem = {
   name: string;
 };
 
+export type Clinic = {
+  id: string;
+  slug: string;
+  name_kk: string;
+  name_ru: string;
+  address: string;
+  created_at: string;
+};
+
 export type BranchSettings = {
   branch_name_kk: string;
   branch_name_ru: string;

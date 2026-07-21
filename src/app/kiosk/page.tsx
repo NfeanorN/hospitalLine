@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
 import { TicketPrintView } from "@/components/TicketPrintView";
@@ -68,6 +69,7 @@ export default function KioskPage() {
   const [room, setRoom] = useState("");
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [ticket, setTicket] = useState<Ticket | null>(null);
+  const [requestPrint, setRequestPrint] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const categories = useMemo(() => {
@@ -87,7 +89,10 @@ export default function KioskPage() {
         1,
         cat.id === LAB_CATEGORY_ID ? cabinet : undefined,
       );
-      setTicket(created);
+      flushSync(() => {
+        setTicket(created);
+        setRequestPrint(true);
+      });
       setView("main");
       setRoom("");
     } catch (err) {
@@ -280,8 +285,10 @@ export default function KioskPage() {
       {ticket && (
         <TicketPrintView
           ticket={ticket}
+          requestPrint={requestPrint}
           onDone={() => {
             setTicket(null);
+            setRequestPrint(false);
           }}
         />
       )}

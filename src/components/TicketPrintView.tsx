@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo } from "react";
 import type { Ticket } from "@/lib/types";
 import { useSettings } from "@/hooks/useSettings";
 import { categoryDisplayName, printBranchName } from "@/lib/settings";
 import { useI18n } from "@/lib/i18n/context";
+import { assetPath } from "@/lib/assetPath";
 import { Button } from "./ui/Button";
 import { TicketSlip } from "./TicketSlip";
 
@@ -12,9 +13,27 @@ type Props = {
   ticket: Ticket;
   onDone?: () => void;
   ahead?: number;
+  requestPrint?: boolean;
 };
 
-export function TicketPrintView({ ticket, onDone, ahead = 0 }: Props) {
+const printedTicketIds = new Set<string>();
+
+function preloadImage(src: string): Promise<void> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve();
+    img.onerror = () => resolve();
+    img.src = src;
+    if (img.complete) resolve();
+  });
+}
+
+export function TicketPrintView({
+  ticket,
+  onDone,
+  ahead = 0,
+  requestPrint = false,
+}: Props) {
   const { t, locale, localeTag } = useI18n();
   const { settings } = useSettings();
 
@@ -57,23 +76,38 @@ export function TicketPrintView({ ticket, onDone, ahead = 0 }: Props) {
     ],
   );
 
-  function handlePrint() {
-    const prevTitle = document.title;
-    document.title = `${ticket.code.toUpperCase()} — ${branch}`;
-    window.addEventListener(
-      "afterprint",
-      () => {
-        document.title = prevTitle;
-      },
-      { once: true },
-    );
-    window.print();
-  }
+  useLayoutEffect(() => {
+    if (!requestPrint) return;
+    if (printedTicketIds.has(ticket.id)) return;
+    printedTicketIds.add(ticket.id);
+
+    let cancelled = false;
+
+    const runPrint = () => {
+      if (cancelled) return;
+      const prevTitle = document.title;
+      document.title = `${ticket.code.toUpperCase()} — ${branch}`;
+      window.addEventListener(
+        "afterprint",
+        () => {
+          document.title = prevTitle;
+        },
+        { once: true },
+      );
+      window.print();
+    };
+
+    void preloadImage(assetPath("/brand/logo-apple-print.png")).then(runPrint);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [requestPrint, ticket.id, ticket.code, branch]);
 
   return (
     <>
       <div id="ticket-print-root" aria-hidden="true">
-        <TicketSlip {...slipProps} />
+        <TicketSlip {...slipProps} logoVariant="print" />
       </div>
 
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
@@ -85,13 +119,10 @@ export function TicketPrintView({ ticket, onDone, ahead = 0 }: Props) {
           </div>
 
           <div className="ticket-modal-body">
-            <TicketSlip {...slipProps} />
+            <TicketSlip {...slipProps} logoVariant="screen" />
           </div>
 
-          <div className="flex gap-3 border-t border-black/10 px-5 py-4">
-            <Button variant="primary" fullWidth onClick={handlePrint}>
-              {t.printTicket}
-            </Button>
+          <div className="border-t border-black/10 px-5 py-4">
             <Button variant="secondary" fullWidth onClick={onDone}>
               {t.done}
             </Button>

@@ -507,6 +507,10 @@ func (s *Store) GetSettings(branchID string) (*models.BranchSettings, bool) {
 	return &settings, true
 }
 
+func (s *Store) GetSettingsCompat(branchID string) (*models.BranchSettings, bool) {
+	return s.GetSettings(branchID)
+}
+
 func (s *Store) UpdateSettings(branchID string, input models.BranchSettings) (*models.BranchSettings, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
