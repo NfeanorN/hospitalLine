@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
@@ -69,6 +69,7 @@ export default function KioskPage() {
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [requestPrint, setRequestPrint] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const issuingRef = useRef(false);
 
   const categories = useMemo(() => {
     const list = branch?.categories ?? [];
@@ -78,6 +79,8 @@ export default function KioskPage() {
   }, [branch]);
 
   async function issueTicket(cat: Category, cabinet?: string) {
+    if (issuingRef.current || loadingId) return;
+    issuingRef.current = true;
     const loadKey = roomLoadingKey(cat.id, cabinet);
     setLoadingId(loadKey);
     setError(null);
@@ -95,6 +98,7 @@ export default function KioskPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : t.error);
     } finally {
+      issuingRef.current = false;
       setLoadingId(null);
     }
   }

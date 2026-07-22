@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import type { Ticket } from "@/lib/types";
 import { useSettings } from "@/hooks/useSettings";
 import { categoryDisplayName, printBranchName } from "@/lib/settings";
@@ -16,15 +16,18 @@ type Props = {
   requestPrint?: boolean;
 };
 
+/** Survives remounts — one physical print job per ticket id. */
 const printedTicketIds = new Set<string>();
+let printLock = false;
 
 function preloadImage(src: string): Promise<void> {
   return new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => resolve();
-    img.onerror = () => resolve();
+    const done = () => resolve();
+    img.onload = done;
+    img.onerror = done;
     img.src = src;
-    if (img.complete) resolve();
+    if (img.complete) done();
   });
 }
 
@@ -35,9 +38,14 @@ export function TicketPrintView({
   requestPrint = false,
 }: Props) {
   const { t, locale, localeTag } = useI18n();
-  const { settings } = useSettings();
+  const { settings } = useSettings(ticket.branch_id);
+  const branchRef = useRef("");
+  const codeRef = useRef(ticket.code);
 
   const branch = printBranchName(settings, locale);
+  branchRef.current = branch;
+  codeRef.current = ticket.code;
+
   const department = categoryDisplayName(settings, locale, ticket.category_id);
   const issuedAt = new Date(ticket.created_at).toLocaleString(localeTag, {
     day: "2-digit",
@@ -76,24 +84,33 @@ export function TicketPrintView({
     ],
   );
 
+  // Only re-run when print is requested for this ticket — not when branch/settings change.
   useLayoutEffect(() => {
     if (!requestPrint) return;
-    if (printedTicketIds.has(ticket.id)) return;
-    printedTicketIds.add(ticket.id);
+    if (!ticket.id || printedTicketIds.has(ticket.id) || printLock) return;
 
     let cancelled = false;
 
     const runPrint = () => {
-      if (cancelled) return;
+      if (cancelled || printedTicketIds.has(ticket.id) || printLock) return;
+      printedTicketIds.add(ticket.id);
+      printLock = true;
+
       const prevTitle = document.title;
-      document.title = `${ticket.code.toUpperCase()} — ${branch}`;
-      window.addEventListener(
-        "afterprint",
-        () => {
-          document.title = prevTitle;
-        },
-        { once: true },
-      );
+      document.title = `${codeRef.current.toUpperCase()} — ${branchRef.current}`;
+
+      let released = false;
+      const release = () => {
+        if (released) return;
+        released = true;
+        document.title = prevTitle;
+        printLock = false;
+      };
+
+      window.addEventListener("afterprint", release, { once: true });
+      // Fallback if afterprint never fires (some kiosk/Chrome builds).
+      window.setTimeout(release, 4000);
+
       window.print();
     };
 
@@ -102,7 +119,8 @@ export function TicketPrintView({
     return () => {
       cancelled = true;
     };
-  }, [requestPrint, ticket.id, ticket.code, branch]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- print once per ticket id
+  }, [requestPrint, ticket.id]);
 
   return (
     <>

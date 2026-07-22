@@ -197,22 +197,26 @@ body {
     background: white !important;
     margin: 0 !important;
     padding: 0 !important;
-    width: 100% !important;
+    width: 80mm !important;
     height: auto !important;
+    overflow: hidden !important;
   }
 
+  /* display:none — visibility:hidden still paginates the whole kiosk UI
+     and can make the thermal printer spit out the same ticket several times. */
   body * {
-    visibility: hidden !important;
+    display: none !important;
   }
 
   #ticket-print-root,
   #ticket-print-root * {
+    display: revert !important;
     visibility: visible !important;
   }
 
   #ticket-print-root {
     display: block !important;
-    position: fixed !important;
+    position: absolute !important;
     top: 0 !important;
     left: 0 !important;
     right: auto !important;
@@ -308,8 +312,8 @@ body {
   }
 
   @page {
-    size: A4 portrait;
-    margin: 8mm;
+    size: 80mm auto;
+    margin: 0;
   }
 }
 
