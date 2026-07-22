@@ -1,11 +1,13 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 import type { Ticket } from "@/lib/types";
 import { useSettings } from "@/hooks/useSettings";
 import { categoryDisplayName, printBranchName } from "@/lib/settings";
 import { useI18n } from "@/lib/i18n/context";
 import { assetPath } from "@/lib/assetPath";
+import { DEFAULT_BRANCH_ID } from "@/lib/constants";
 import { Button } from "./ui/Button";
 import { TicketSlip } from "./TicketSlip";
 
@@ -38,7 +40,7 @@ export function TicketPrintView({
   requestPrint = false,
 }: Props) {
   const { t, locale, localeTag } = useI18n();
-  const { settings } = useSettings(ticket.branch_id);
+  const { settings } = useSettings(ticket.branch_id || DEFAULT_BRANCH_ID);
   const branchRef = useRef("");
   const codeRef = useRef(ticket.code);
 
@@ -108,7 +110,6 @@ export function TicketPrintView({
       };
 
       window.addEventListener("afterprint", release, { once: true });
-      // Fallback if afterprint never fires (some kiosk/Chrome builds).
       window.setTimeout(release, 4000);
 
       window.print();
@@ -122,11 +123,19 @@ export function TicketPrintView({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- print once per ticket id
   }, [requestPrint, ticket.id]);
 
+  const printNode =
+    typeof document !== "undefined"
+      ? createPortal(
+          <div id="ticket-print-root" aria-hidden="true">
+            <TicketSlip {...slipProps} logoVariant="print" />
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
     <>
-      <div id="ticket-print-root" aria-hidden="true">
-        <TicketSlip {...slipProps} logoVariant="print" />
-      </div>
+      {printNode}
 
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
         <div className="w-full max-w-[380px] animate-fade-up overflow-hidden rounded-2xl bg-white shadow-2xl">

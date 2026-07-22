@@ -202,16 +202,9 @@ body {
     overflow: hidden !important;
   }
 
-  /* display:none — visibility:hidden still paginates the whole kiosk UI
-     and can make the thermal printer spit out the same ticket several times. */
-  body * {
+  /* Hide app chrome; ticket is portaled to body so it stays printable. */
+  body > *:not(#ticket-print-root) {
     display: none !important;
-  }
-
-  #ticket-print-root,
-  #ticket-print-root * {
-    display: revert !important;
-    visibility: visible !important;
   }
 
   #ticket-print-root {
@@ -242,6 +235,7 @@ body {
     box-shadow: none !important;
     text-shadow: none !important;
     opacity: 1 !important;
+    visibility: visible !important;
   }
 
   #ticket-print-root .ticket-slip-mark {
