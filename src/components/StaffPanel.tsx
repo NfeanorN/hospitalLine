@@ -141,11 +141,18 @@ export function StaffPanel({
   }, [state, categoryId]);
 
   const acceptedToday = todayTickets.length;
-  const calledToday = todayTickets.filter((t) => t.status === "called").length;
+  const calledToday = todayTickets.filter(
+    (t) => t.status === "called" || t.status === "served" || !!t.called_at,
+  ).length;
 
   const recentCalled = useMemo(() => {
     return (state?.tickets ?? [])
-      .filter((t) => t.category_id === categoryId && t.status === "called")
+      .filter(
+        (t) =>
+          t.category_id === categoryId &&
+          (t.status === "called" || t.status === "served") &&
+          !!t.called_at,
+      )
       .sort((a, b) => {
         const at = a.called_at ? new Date(a.called_at).getTime() : 0;
         const bt = b.called_at ? new Date(b.called_at).getTime() : 0;

@@ -186,12 +186,16 @@ export async function sbGetBranches(): Promise<Branch[]> {
 export async function sbGetBranchState(clinicId: string): Promise<BranchState> {
   const supabase = createClient();
 
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+
   const [ticketsRes, currentRes, countersRes, windowsRes] = await Promise.all([
     supabase
       .from("tickets")
       .select("*")
       .eq("clinic_id", clinicId)
-      .in("status", ["waiting", "called"])
+      .in("status", ["waiting", "called", "served"])
+      .gte("created_at", startOfDay.toISOString())
       .order("created_at"),
     supabase.from("current_tickets").select("*").eq("clinic_id", clinicId),
     supabase.from("counters").select("*").eq("clinic_id", clinicId),
@@ -209,6 +213,9 @@ export async function sbGetBranchState(clinicId: string): Promise<BranchState> {
   if (windowsRes.error) throw new Error(windowsRes.error.message);
 
   const tickets = ((ticketsRes.data ?? []) as TicketRow[]).map(mapTicket);
+  const activeTickets = tickets.filter(
+    (t) => t.status === "waiting" || t.status === "called",
+  );
   const currentMap = new Map(
     ((currentRes.data ?? []) as Array<{ slot_key: string; ticket_id: string }>).map(
       (r) => [r.slot_key, r.ticket_id],
@@ -226,13 +233,13 @@ export async function sbGetBranchState(clinicId: string): Promise<BranchState> {
   for (const w of windows) {
     const key = slotKey("a", w.id);
     const ticketId = currentMap.get(key) ?? "";
-    const current = tickets.find((t) => t.id === ticketId);
+    const current = activeTickets.find((t) => t.id === ticketId);
     queues.push({
       category_id: "a",
       window: w.id,
       current_ticket: ticketId,
       current_code: current?.code ?? "",
-      waiting_count: tickets.filter(
+      waiting_count: activeTickets.filter(
         (t) => t.category_id === "a" && t.status === "waiting",
       ).length,
       last_number: counterMap.get("a") ?? 0,
@@ -241,12 +248,12 @@ export async function sbGetBranchState(clinicId: string): Promise<BranchState> {
 
   const labKey = slotKey("b");
   const labTicketId = currentMap.get(labKey) ?? "";
-  const labCurrent = tickets.find((t) => t.id === labTicketId);
+  const labCurrent = activeTickets.find((t) => t.id === labTicketId);
   queues.push({
     category_id: "b",
     current_ticket: labTicketId,
     current_code: labCurrent?.code ?? "",
-    waiting_count: tickets.filter(
+    waiting_count: activeTickets.filter(
       (t) => t.category_id === "b" && t.status === "waiting",
     ).length,
     last_number: counterMap.get("b") ?? 0,
