@@ -1,0 +1,10 @@
+{
+  "services": {
+    "frontend": {
+      "root": ".",
+      "framework": "nextjs",
+      "buildCommand": "npm run build",
+      "outputDirectory": "out"
+    }
+  }
+}
