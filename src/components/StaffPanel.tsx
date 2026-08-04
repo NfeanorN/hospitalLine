@@ -5,7 +5,6 @@ import { ConnectionStatus } from "@/components/ConnectionStatus";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
 import { TicketNumber } from "@/components/TicketNumber";
-import { Button } from "@/components/ui/Button";
 import { useBranch } from "@/hooks/useBranch";
 import { useBranchState } from "@/hooks/useBranchState";
 import { useSettings } from "@/hooks/useSettings";
@@ -383,15 +382,26 @@ export function StaffPanel({
               )}
             </div>
             {hasCurrent && currentTicket && (
-              <p className="text-center text-lg font-bold text-[var(--fg)]">
-                {ticketDisplayLabel(
-                  settings,
-                  locale,
-                  currentTicket.category_id,
-                  currentTicket.room,
-                  t.room,
-                )}
-              </p>
+              <div className="mt-2 space-y-3 text-center">
+                <p className="text-lg font-bold text-[var(--fg)]">
+                  {ticketDisplayLabel(
+                    settings,
+                    locale,
+                    currentTicket.category_id,
+                    currentTicket.room,
+                    t.room,
+                  )}
+                </p>
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => handleRecall()}
+                  className="inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2 text-sm font-bold text-[var(--fg)] transition hover:bg-[var(--primary-light)] hover:text-[var(--primary)] disabled:opacity-60"
+                >
+                  🔁 {busy === "recall" ? t.loading : t.repeatCall}
+                </button>
+                <p className="text-xs text-[var(--fg-muted)]">{t.staffRecallHint}</p>
+              </div>
             )}
             {message && (
               <p
@@ -421,15 +431,6 @@ export function StaffPanel({
                   {t.staffCallHint}
                 </span>
               </button>
-              <Button
-                variant="secondary"
-                size="lg"
-                fullWidth
-                disabled={!hasCurrent || busy !== null}
-                onClick={() => handleRecall()}
-              >
-                {busy === "recall" ? t.loading : `🔁 ${t.repeatCall}`}
-              </Button>
               <button
                 type="button"
                 disabled={!hasCurrent || busy !== null}
@@ -446,16 +447,20 @@ export function StaffPanel({
             </div>
           </div>
 
-          {recentCalled.length > 0 && (
-            <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
-              <p className="text-sm font-extrabold text-[var(--fg)]">
-                {t.recentCalled}
-              </p>
-              <p className="mt-1 text-sm text-[var(--fg-muted)]">
-                {t.recentCalledHint}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {recentCalled.map((ticket) => {
+          <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+            <p className="text-sm font-extrabold text-[var(--fg)]">
+              {t.recentCalled}
+            </p>
+            <p className="mt-1 text-sm text-[var(--fg-muted)]">
+              {t.recentCalledHint}
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {recentCalled.length === 0 ? (
+                <p className="text-sm font-semibold text-[var(--fg-subtle)]">
+                  {t.recentCalledEmpty}
+                </p>
+              ) : (
+                recentCalled.map((ticket) => {
                   const isCurrent = ticket.id === queue?.current_ticket;
                   const isBusy = busy === ticket.id;
                   return (
@@ -473,10 +478,10 @@ export function StaffPanel({
                       {isBusy ? "…" : ticket.code.toUpperCase()}
                     </button>
                   );
-                })}
-              </div>
+                })
+              )}
             </div>
-          )}
+          </div>
         </section>
 
         <aside className="hidden space-y-4 lg:sticky lg:top-5 lg:block lg:self-start">
@@ -494,21 +499,6 @@ export function StaffPanel({
               {t.staffCallHint}
             </span>
           </button>
-
-          <div>
-            <Button
-              variant="secondary"
-              size="lg"
-              fullWidth
-              disabled={!hasCurrent || busy !== null}
-              onClick={() => handleRecall()}
-            >
-              {busy === "recall" ? t.loading : `🔁 ${t.repeatCall}`}
-            </Button>
-            <p className="mt-2 text-center text-xs text-[var(--fg-muted)]">
-              {t.staffRecallHint}
-            </p>
-          </div>
 
           <button
             type="button"
