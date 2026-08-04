@@ -19,10 +19,7 @@ export const DEFAULT_SETTINGS: BranchSettings = {
     { id: "2", name: "2" },
     { id: "3", name: "3" },
   ],
-  lab_rooms: [
-    { id: "205", name: "205" },
-    { id: "206", name: "206" },
-  ],
+  lab_rooms: [{ id: "212", name: "212" }],
 };
 
 const STORAGE_KEY = "hospitalline-settings";

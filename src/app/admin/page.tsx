@@ -518,7 +518,7 @@ export default function AdminPage() {
               <div className="space-y-3">
                 {draft.reg_windows.map((item, index) => (
                   <ItemRow
-                    key={`${item.id}-${index}`}
+                    key={`reg-window-${index}`}
                     item={item}
                     idLabel={t.adminWindowId}
                     nameLabel={t.adminWindowName}
@@ -568,7 +568,7 @@ export default function AdminPage() {
               <div className="space-y-3">
                 {draft.lab_rooms.map((item, index) => (
                   <ItemRow
-                    key={`${item.id}-${index}`}
+                    key={`lab-room-${index}`}
                     item={item}
                     idLabel={t.adminRoomId}
                     nameLabel={t.adminRoomName}

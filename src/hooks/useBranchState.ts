@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getBranchState, getWsUrl, isOfflineMode } from "@/lib/api";import type { BranchState, WSEvent } from "@/lib/types";
+import { getBranchState, getWsUrl, isOfflineMode } from "@/lib/api";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import type { BranchState, WSEvent } from "@/lib/types";
 
 export function useBranchState(branchId: string) {
   const [state, setState] = useState<BranchState | null>(null);
@@ -15,6 +17,7 @@ export function useBranchState(branchId: string) {
       setState(data);
       setError(null);
       if (
+        isSupabaseConfigured() ||
         isOfflineMode() ||
         (typeof window !== "undefined" &&
           window.location.hostname.endsWith("github.io"))
@@ -37,16 +40,6 @@ export function useBranchState(branchId: string) {
   }, [refresh]);
 
   useEffect(() => {
-    const isCloud =
-      typeof window !== "undefined" &&
-      window.location.hostname.endsWith("github.io");
-    if (!isCloud) return;
-
-    const timer = setInterval(refresh, 5000);
-    return () => clearInterval(timer);
-  }, [refresh]);
-
-  useEffect(() => {
     const onUpdate = () => refresh();
     window.addEventListener("hospitalline-update", onUpdate);
     window.addEventListener("storage", onUpdate);
@@ -56,7 +49,60 @@ export function useBranchState(branchId: string) {
     };
   }, [refresh]);
 
+  // Supabase Realtime — replace Go WebSocket when configured
   useEffect(() => {
+    if (!isSupabaseConfigured() || !branchId) return;
+
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`hl-clinic-${branchId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "tickets", filter: `clinic_id=eq.${branchId}` },
+        () => {
+          void refresh();
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "current_tickets",
+          filter: `clinic_id=eq.${branchId}`,
+        },
+        () => {
+          void refresh();
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "counters", filter: `clinic_id=eq.${branchId}` },
+        () => {
+          void refresh();
+        },
+      )
+      .subscribe((status) => {
+        setConnected(status === "SUBSCRIBED");
+      });
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [branchId, refresh]);
+
+  // Legacy Go WebSocket (only when Supabase is not configured)
+  useEffect(() => {
+    if (isSupabaseConfigured()) return;
+
+    const isCloud =
+      typeof window !== "undefined" &&
+      window.location.hostname.endsWith("github.io");
+    if (isCloud) {
+      const timer = setInterval(refresh, 5000);
+      return () => clearInterval(timer);
+    }
+
     if (isOfflineMode()) {
       setConnected(true);
       const timer = setInterval(refresh, 2000);
@@ -87,6 +133,7 @@ export function useBranchState(branchId: string) {
             setState(payload.data);
           }
         } catch {
+          /* ignore */
         }
       };
     };
