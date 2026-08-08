@@ -19,9 +19,13 @@ if (-not $chrome) {
 Write-Host "Киоск: $Url" -ForegroundColor Green
 Write-Host "Печать без диалога (--kiosk-printing). Принтер по умолчанию должен быть термопринтер." -ForegroundColor Yellow
 
+$profile = Join-Path $env:LOCALAPPDATA "HospitalLine\ChromeKiosk"
+
 Start-Process $chrome -ArgumentList @(
   "--kiosk",
   "--kiosk-printing",
-  "--disable-print-preview",
+  "--no-first-run",
+  "--disable-session-crashed-bubble",
+  "--user-data-dir=$profile",
   $Url
 )
