@@ -2,7 +2,7 @@
 # Перед запуском: Windows → Принтеры → Rongta = «По умолчанию».
 
 param(
-  [string]$Url = "http://localhost:3000/kiosk"
+  [string]$Url = "https://hospital-line-ilac.vercel.app/kiosk/"
 )
 
 $chrome = @(
