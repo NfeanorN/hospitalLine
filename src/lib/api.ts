@@ -36,7 +36,7 @@ const DEFAULT_RENDER_API = "https://hospitalline-api.onrender.com";
 
 let offlineMode = false;
 
-function useSupabase() {
+function isUsingSupabase() {
   return isSupabaseConfigured();
 }
 
@@ -61,11 +61,11 @@ function getApiUrlBase(): string {
 }
 
 export function isOfflineMode() {
-  return offlineMode && !isGithubPages() && !useSupabase();
+  return offlineMode && !isGithubPages() && !isUsingSupabase();
 }
 
 function shouldSkipNetwork() {
-  if (useSupabase()) return false;
+  if (isUsingSupabase()) return false;
   if (typeof window === "undefined") return false;
   const apiUrl = getApiUrlBase();
   if (!apiUrl) return true;
@@ -106,7 +106,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 async function withFallback<T>(online: () => Promise<T>, offline: () => T): Promise<T> {
-  const forceOnline = isGithubPages() || useSupabase();
+  const forceOnline = isGithubPages() || isUsingSupabase();
 
   if (!forceOnline && (offlineMode || shouldSkipNetwork())) {
     offlineMode = true;
@@ -132,7 +132,7 @@ async function withFallback<T>(online: () => Promise<T>, offline: () => T): Prom
 }
 
 export function getApiUrl() {
-  return useSupabase()
+  return isUsingSupabase()
     ? process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""
     : getApiUrlBase();
 }
@@ -143,7 +143,7 @@ export function getWsUrl(branchId: string) {
 }
 
 export function getBranches() {
-  if (useSupabase()) return sbGetBranches();
+  if (isUsingSupabase()) return sbGetBranches();
   return withFallback(
     () => request<Branch[]>("/api/branches"),
     offlineGetBranches,
@@ -151,7 +151,7 @@ export function getBranches() {
 }
 
 export function getBranchState(branchId: string) {
-  if (useSupabase()) return sbGetBranchState(branchId);
+  if (isUsingSupabase()) return sbGetBranchState(branchId);
   return withFallback(
     () => request<BranchState>(`/api/branches/${branchId}/state`),
     () => offlineGetBranchState(branchId),
@@ -164,7 +164,7 @@ export function createTicket(
   partySize: number,
   room?: string,
 ) {
-  if (useSupabase()) return sbCreateTicket(branchId, categoryId, partySize, room);
+  if (isUsingSupabase()) return sbCreateTicket(branchId, categoryId, partySize, room);
   return withFallback(
     () =>
       request<Ticket>(`/api/branches/${branchId}/tickets`, {
@@ -180,7 +180,7 @@ export function createTicket(
 }
 
 export function callNext(branchId: string, categoryId: string, window?: string) {
-  if (useSupabase()) return sbCallNext(branchId, categoryId, window);
+  if (isUsingSupabase()) return sbCallNext(branchId, categoryId, window);
   return withFallback(
     () =>
       request<Ticket>(`/api/branches/${branchId}/call`, {
@@ -192,7 +192,7 @@ export function callNext(branchId: string, categoryId: string, window?: string) 
 }
 
 export function completeTicket(branchId: string, categoryId: string, window?: string) {
-  if (useSupabase()) return sbComplete(branchId, categoryId, window);
+  if (isUsingSupabase()) return sbComplete(branchId, categoryId, window);
   return withFallback(
     () =>
       request<Ticket>(`/api/branches/${branchId}/complete`, {
@@ -209,7 +209,7 @@ export function recallTicket(
   window?: string,
   ticketId?: string,
 ) {
-  if (useSupabase()) return sbRecall(branchId, categoryId, window, ticketId);
+  if (isUsingSupabase()) return sbRecall(branchId, categoryId, window, ticketId);
   return withFallback(
     () =>
       request<Ticket>(`/api/branches/${branchId}/recall`, {
@@ -225,7 +225,7 @@ export function recallTicket(
 }
 
 export function getTicketStatus(ticketId: string) {
-  if (useSupabase()) return sbGetTicketStatus(ticketId);
+  if (isUsingSupabase()) return sbGetTicketStatus(ticketId);
   return withFallback(
     () => request<TicketStatusResponse>(`/api/tickets/${ticketId}`),
     () => offlineGetTicketStatus(ticketId),
@@ -233,7 +233,7 @@ export function getTicketStatus(ticketId: string) {
 }
 
 export function getSettings(branchId: string) {
-  if (useSupabase()) return sbGetSettings(branchId);
+  if (isUsingSupabase()) return sbGetSettings(branchId);
   return withFallback(
     () => request<BranchSettings>(`/api/branches/${branchId}/settings`),
     () => loadSettings(branchId),
@@ -241,7 +241,7 @@ export function getSettings(branchId: string) {
 }
 
 export function saveSettings(branchId: string, settings: BranchSettings) {
-  if (useSupabase()) return sbSaveSettings(branchId, settings);
+  if (isUsingSupabase()) return sbSaveSettings(branchId, settings);
   return withFallback(
     () =>
       request<BranchSettings>(`/api/branches/${branchId}/settings`, {
@@ -261,7 +261,7 @@ export function categoryLabel(id: string) {
 }
 
 export function getClinics() {
-  if (useSupabase()) return sbGetClinics();
+  if (isUsingSupabase()) return sbGetClinics();
   return withFallback(
     () => request<Clinic[]>("/api/clinics"),
     () => {
@@ -279,7 +279,7 @@ export function getClinics() {
 }
 
 export function getClinic(id: string) {
-  if (useSupabase()) {
+  if (isUsingSupabase()) {
     return sbGetClinics().then((list) => {
       const found = list.find((c) => c.id === id);
       if (!found) throw new Error("clinic not found");
@@ -290,7 +290,7 @@ export function getClinic(id: string) {
 }
 
 export function createClinic(clinic: Omit<Clinic, "created_at">) {
-  if (useSupabase()) return sbCreateClinic(clinic);
+  if (isUsingSupabase()) return sbCreateClinic(clinic);
   return request<Clinic>("/api/clinics", {
     method: "POST",
     body: JSON.stringify(clinic),
@@ -298,7 +298,7 @@ export function createClinic(clinic: Omit<Clinic, "created_at">) {
 }
 
 export function updateClinic(id: string, clinic: Partial<Clinic>) {
-  if (useSupabase()) return sbUpdateClinic(id, clinic);
+  if (isUsingSupabase()) return sbUpdateClinic(id, clinic);
   return request<Clinic>(`/api/clinics/${id}`, {
     method: "PUT",
     body: JSON.stringify(clinic),

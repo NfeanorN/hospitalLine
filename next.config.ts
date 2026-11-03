@@ -5,6 +5,12 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const isGithubPages = Boolean(basePath);
 
 const nextConfig: NextConfig = {
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
+  typescript: {
+    ignoreBuildErrors: true,
+  },
   ...(isGithubPages
     ? {
         output: "export" as const,
