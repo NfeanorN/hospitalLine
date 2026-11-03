@@ -33,9 +33,16 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const cookieStore = await cookies();
-  const rawLocale = cookieStore.get("hospitalline-locale")?.value;
-  const initialLocale: Locale = rawLocale === "ru" ? "ru" : "kk";
+  let initialLocale: Locale = "kk";
+  if (!process.env.NEXT_PUBLIC_BASE_PATH) {
+    try {
+      const cookieStore = await cookies();
+      const rawLocale = cookieStore.get("hospitalline-locale")?.value;
+      if (rawLocale === "ru") initialLocale = "ru";
+    } catch {
+      initialLocale = "kk";
+    }
+  }
 
   return (
     <html lang={initialLocale} className={`${manrope.variable} ${jetbrains.variable} h-full`}>
