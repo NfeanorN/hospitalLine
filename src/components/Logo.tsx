@@ -22,12 +22,12 @@ export function Logo({ size = "md", variant = "light" }: Props) {
   const isDark = variant === "dark";
 
   const clinicTitle =
-    locale === "kk" ? "№7 ҚАЛАЛЫҚ ЕМХАНА" : "ГОРОДСКАЯ ПОЛИКЛИНИКА №7";
+    locale === "kk" ? "№7 ҚАЛАЛЫҚ КЛИНИКАЛЫҚ АУРУХАНА" : "ГКБ №7";
 
   const subtitle =
     locale === "kk"
-      ? "«Алматы қаласы ҚДБ» ШЖҚ КМК"
-      : "КГП на ПХВ УОЗ г. Алматы";
+      ? "«Алматы қаласы ҚДСБ» ШЖҚ КМК"
+      : "КГП на ПХВ Городская Клиническая Больница №7";
 
   return (
     <Link href="/" className="inline-flex items-center gap-3.5 group">

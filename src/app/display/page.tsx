@@ -319,7 +319,7 @@ export default function DisplayPage() {
               ЭЛЕКТРОНДЫ КЕЗЕК
             </h1>
             <p className="mt-1 text-xs font-semibold text-[#486581] sm:text-sm">
-              Электронная очередь · №7 Қалалық емхана
+              Bridge KZ · Электрондық кезек / Электронная очередь · ГКБ №7
             </p>
           </div>
         </div>

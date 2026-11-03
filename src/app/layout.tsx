@@ -5,9 +5,9 @@ import type { Locale } from "@/lib/i18n/types";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "№7 Қалалық емхана — Электрондық кезек",
+  title: "Bridge KZ — №7 Қалалық клиникалық аурухана (ГКБ №7)",
   description:
-    "Алматы қ. №7 қалалық емханасының электрондық кезек жүйесі: киоск, қызметкер панелі, шақыру экраны",
+    "Алматы қ. «№7 Қалалық клиникалық ауруханасы» электрондық кезек жүйесі (Bridge KZ): киоск, қызметкер панелі, шақыру экраны",
   icons: {
     icon: "/favicon.ico",
     shortcut: "/favicon.ico",

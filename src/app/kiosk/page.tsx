@@ -207,7 +207,7 @@ export default function KioskPage() {
           <div className="flex items-center gap-2">
             <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--fg-subtle)]">
-              {branchDisplayName(settings, locale)} · {locale === "kk" ? "Бұқар Жырау б-рі, 14" : "б-р Бухар Жырау, 14"}
+              {branchDisplayName(settings, locale)} · {locale === "kk" ? "«Қалқаман» ықшамауданы, 20" : "мкр. Калкаман, 20"}
             </p>
           </div>
 

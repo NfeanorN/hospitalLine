@@ -67,7 +67,7 @@ export default function StaffMenuPage() {
 
         <div className="mb-2">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--primary)]">
-            №7 қалалық емхана · Бухар Жырау, 14
+            ГКБ №7 · мкр. Калкаман, 20
           </p>
           <h1 className="mt-1 text-3xl font-extrabold text-[var(--fg)]">{t.staffTitle}</h1>
           <p className="mt-1 text-sm text-[var(--fg-muted)]">{t.staffChooseRole}</p>

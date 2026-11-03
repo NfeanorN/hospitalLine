@@ -144,7 +144,7 @@ export function TicketPrintView({
         <div className="w-full max-w-[380px] animate-fade-up overflow-hidden rounded-2xl bg-white shadow-2xl">
           <div className="border-b border-black/10 px-5 py-4 text-center">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-black/50">
-              HospitalLine · №7 Қалалық емхана
+              Bridge KZ · №7 Қалалық клиникалық аурухана
             </p>
           </div>
 

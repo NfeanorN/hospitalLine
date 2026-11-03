@@ -10,10 +10,10 @@ export const PAID_CATEGORY_ID = "e";
 
 export const DEFAULT_BRANCH: Branch = {
   id: DEFAULT_BRANCH_ID,
-  name: "№7 қалалық емхана — Бұқар Жырау, 14",
-  name_kk: "№7 қалалық емхана — Бұқар Жырау, 14",
-  name_ru: "Городская поликлиника №7 — Бухар Жырау, 14",
-  address: "г. Алматы, бульвар Бухар Жырау, 14",
+  name: "ГКБ №7 — мкр. Калкаман, 20",
+  name_kk: "№7 қалалық клиникалық аурухана — «Қалқаман» ықшамауданы, 20",
+  name_ru: "Городская клиническая больница №7 — мкр. Калкаман, 20",
+  address: "г. Алматы, Наурызбайский район, мкр. Калкаман, 20",
   categories: [
     { id: REG_CATEGORY_ID, label: "Регистратура", color: "#0284c7" },
     { id: LAB_CATEGORY_ID, label: "Лаборатория", color: "#ea580c" },
