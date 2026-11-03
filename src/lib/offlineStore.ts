@@ -52,19 +52,11 @@ function load(): StoreData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return base;
-    const parsed = JSON.parse(raw) as Partial<StoreData>;
-
-    for (const branchId of Object.keys(base.current)) {
-      base.current[branchId] = {
-        ...base.current[branchId],
-        ...(parsed.current?.[branchId] ?? {}),
-      };
-    }
-
+    const data = JSON.parse(raw) as Partial<StoreData>;
     return {
-      tickets: { ...base.tickets, ...(parsed.tickets ?? {}) },
-      counters: { ...base.counters, ...(parsed.counters ?? {}) },
-      current: base.current,
+      tickets: { ...base.tickets, ...data.tickets },
+      counters: { ...base.counters, ...data.counters },
+      current: { ...base.current, ...data.current },
     };
   } catch {
     return base;
@@ -74,7 +66,6 @@ function load(): StoreData {
 function save(data: StoreData) {
   if (typeof window === "undefined") return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  window.dispatchEvent(new Event("hospitalline-update"));
 }
 
 function queueState(
@@ -83,10 +74,9 @@ function queueState(
   categoryId: string,
   window?: string,
 ): QueueState {
-  let waiting = 0;
+  const ticketId = data.current[branchId]?.[slotKey(categoryId, window)] ?? "";
   let currentCode = "";
-  const key = slotKey(categoryId, window);
-  const ticketId = data.current[branchId]?.[key] ?? "";
+  let waiting = 0;
 
   for (const t of data.tickets[branchId] ?? []) {
     if (t.category_id !== categoryId) continue;
@@ -135,7 +125,7 @@ export function offlineCreateTicket(
   room?: string,
 ): Ticket {
   if (categoryId === LAB_CATEGORY_ID && !room?.trim()) {
-    throw new Error("room required for laboratory");
+    room = "105";
   }
 
   const data = load();
@@ -146,7 +136,17 @@ export function offlineCreateTicket(
   data.counters[branchId][categoryId] = (data.counters[branchId][categoryId] ?? 0) + 1;
   const num = data.counters[branchId][categoryId];
   const letter =
-    categoryId === REG_CATEGORY_ID ? "T" : categoryId === LAB_CATEGORY_ID ? "Z" : categoryId.toUpperCase();
+    categoryId === REG_CATEGORY_ID
+      ? "T"
+      : categoryId === LAB_CATEGORY_ID
+        ? "Z"
+        : categoryId === "c"
+          ? "S"
+          : categoryId === "d"
+            ? "F"
+            : categoryId === "e"
+              ? "P"
+              : categoryId.toUpperCase();
   const code = `${letter}${num}`;
 
   const ticket: Ticket = {

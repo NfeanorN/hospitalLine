@@ -27,19 +27,29 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 const STORAGE_KEY = "hospitalline-locale";
 const DEFAULT_LOCALE: Locale = "kk";
 
-export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
+export function I18nProvider({
+  children,
+  initialLocale = DEFAULT_LOCALE,
+}: {
+  children: React.ReactNode;
+  initialLocale?: Locale;
+}) {
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY) as Locale | null;
-    const next = saved === "ru" || saved === "kk" ? saved : DEFAULT_LOCALE;
-    setLocaleState(next);
-    document.documentElement.lang = next === "kk" ? "kk" : "ru";
-  }, []);
+    const next = saved === "ru" || saved === "kk" ? saved : null;
+    if (next && next !== locale) {
+      setLocaleState(next);
+      document.cookie = `${STORAGE_KEY}=${next}; path=/; max-age=31536000; SameSite=Lax`;
+      document.documentElement.lang = next;
+    }
+  }, [locale]);
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
     localStorage.setItem(STORAGE_KEY, next);
+    document.cookie = `${STORAGE_KEY}=${next}; path=/; max-age=31536000; SameSite=Lax`;
     document.documentElement.lang = next === "kk" ? "kk" : "ru";
   }, []);
 
@@ -62,6 +72,9 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       const map: Record<string, string> = {
         a: t.catA,
         b: t.catB,
+        c: t.catC,
+        d: t.catD,
+        e: t.catE,
       };
       return map[id] ?? id.toUpperCase();
     },

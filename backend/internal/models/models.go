@@ -107,6 +107,12 @@ type BranchSettings struct {
 	CatRegRU     string        `json:"cat_reg_ru"`
 	CatLabKK     string        `json:"cat_lab_kk"`
 	CatLabRU     string        `json:"cat_lab_ru"`
+	CatScreeningKK string      `json:"cat_screening_kk,omitempty"`
+	CatScreeningRU string      `json:"cat_screening_ru,omitempty"`
+	CatFlgKK     string        `json:"cat_flg_kk,omitempty"`
+	CatFlgRU     string        `json:"cat_flg_ru,omitempty"`
+	CatPaidKK    string        `json:"cat_paid_kk,omitempty"`
+	CatPaidRU    string        `json:"cat_paid_ru,omitempty"`
 	PrintBranchKK string       `json:"print_branch_name_kk"`
 	PrintBranchRU string       `json:"print_branch_name_ru"`
 	PrintWelcomeKK string      `json:"print_welcome_kk"`

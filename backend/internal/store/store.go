@@ -9,8 +9,13 @@ import (
 	"hospitalLine/internal/models"
 )
 
-const regCategoryID = "a"
-const labCategoryID = "b"
+const (
+	regCategoryID       = "a"
+	labCategoryID       = "b"
+	screeningCategoryID = "c"
+	flgCategoryID       = "d"
+	paidCategoryID      = "e"
+)
 
 func categoryLetter(categoryID string) string {
 	switch categoryID {
@@ -18,6 +23,12 @@ func categoryLetter(categoryID string) string {
 		return "T"
 	case labCategoryID:
 		return "Z"
+	case screeningCategoryID:
+		return "S"
+	case flgCategoryID:
+		return "F"
+	case paidCategoryID:
+		return "P"
 	default:
 		if categoryID == "" {
 			return "X"
@@ -28,25 +39,33 @@ func categoryLetter(categoryID string) string {
 
 func defaultSettings() models.BranchSettings {
 	return models.BranchSettings{
-		BranchNameKK: "1-филиал — Орталық",
-		BranchNameRU: "Филиал №1 — Центральный",
-		CatRegKK:     "Тіркеу",
-		CatRegRU:     "Регистратура",
-		CatLabKK:     "Зертхана",
-		CatLabRU:     "Лаборатория",
-		PrintBranchKK: "25 қалалық емхана",
-		PrintBranchRU: "25 городская поликлиника",
-		PrintWelcomeKK: "Қош келдіңіз",
-		PrintWelcomeRU: "Добро пожаловать",
-		PrintFooterKK:  "Күту залындағы экранда шақыруды күтіңіз",
-		PrintFooterRU:  "Ожидайте вызова на экране в зале ожидания",
+		BranchNameKK:  "№7 қалалық емхана",
+		BranchNameRU:  "Городская поликлиника №7",
+		CatRegKK:      "Тіркеу",
+		CatRegRU:      "Регистратура",
+		CatLabKK:      "Зертхана",
+		CatLabRU:      "Лаборатория",
+		CatScreeningKK: "Дәрігерге дейінгі / Скрининг",
+		CatScreeningRU: "Доврачебный / Скрининг",
+		CatFlgKK:       "Флюорография",
+		CatFlgRU:       "Флюорография",
+		CatPaidKK:      "Ақылы қызметтер",
+		CatPaidRU:      "Платное отделение",
+		PrintBranchKK: "№7 қалалық емхана",
+		PrintBranchRU: "Городская поликлиника №7",
+		PrintWelcomeKK: "Қош келдіңіз!",
+		PrintWelcomeRU: "Добро пожаловать!",
+		PrintFooterKK:  "Алматы қ., Бұқар Жырау б-рі, 14 · Call-орталық: +7 (727) 310-07-07",
+		PrintFooterRU:  "г. Алматы, б-р Бухар Жырау, 14 · Call-центр: +7 (727) 310-07-07",
 		RegWindows: []models.CabinetItem{
 			{ID: "1", Name: "1"},
 			{ID: "2", Name: "2"},
 			{ID: "3", Name: "3"},
+			{ID: "4", Name: "4"},
 		},
 		LabRooms: []models.CabinetItem{
-			{ID: "212", Name: "212"},
+			{ID: "105", Name: "105"},
+			{ID: "106", Name: "106"},
 		},
 	}
 }
@@ -99,6 +118,30 @@ func normalizeSettings(input models.BranchSettings) models.BranchSettings {
 	if catLabRU == "" {
 		catLabRU = defaults.CatLabRU
 	}
+	catScreeningKK := strings.TrimSpace(input.CatScreeningKK)
+	if catScreeningKK == "" {
+		catScreeningKK = defaults.CatScreeningKK
+	}
+	catScreeningRU := strings.TrimSpace(input.CatScreeningRU)
+	if catScreeningRU == "" {
+		catScreeningRU = defaults.CatScreeningRU
+	}
+	catFlgKK := strings.TrimSpace(input.CatFlgKK)
+	if catFlgKK == "" {
+		catFlgKK = defaults.CatFlgKK
+	}
+	catFlgRU := strings.TrimSpace(input.CatFlgRU)
+	if catFlgRU == "" {
+		catFlgRU = defaults.CatFlgRU
+	}
+	catPaidKK := strings.TrimSpace(input.CatPaidKK)
+	if catPaidKK == "" {
+		catPaidKK = defaults.CatPaidKK
+	}
+	catPaidRU := strings.TrimSpace(input.CatPaidRU)
+	if catPaidRU == "" {
+		catPaidRU = defaults.CatPaidRU
+	}
 	printBranchKK := strings.TrimSpace(input.PrintBranchKK)
 	if printBranchKK == "" {
 		printBranchKK = defaults.PrintBranchKK
@@ -124,20 +167,26 @@ func normalizeSettings(input models.BranchSettings) models.BranchSettings {
 		printFooterRU = defaults.PrintFooterRU
 	}
 	return models.BranchSettings{
-		BranchNameKK: branchNameKK,
-		BranchNameRU: branchNameRU,
-		CatRegKK:     catRegKK,
-		CatRegRU:     catRegRU,
-		CatLabKK:     catLabKK,
-		CatLabRU:     catLabRU,
+		BranchNameKK:  branchNameKK,
+		BranchNameRU:  branchNameRU,
+		CatRegKK:      catRegKK,
+		CatRegRU:      catRegRU,
+		CatLabKK:      catLabKK,
+		CatLabRU:      catLabRU,
+		CatScreeningKK: catScreeningKK,
+		CatScreeningRU: catScreeningRU,
+		CatFlgKK:       catFlgKK,
+		CatFlgRU:       catFlgRU,
+		CatPaidKK:      catPaidKK,
+		CatPaidRU:      catPaidRU,
 		PrintBranchKK: printBranchKK,
 		PrintBranchRU: printBranchRU,
 		PrintWelcomeKK: printWelcomeKK,
 		PrintWelcomeRU: printWelcomeRU,
 		PrintFooterKK:  printFooterKK,
 		PrintFooterRU:  printFooterRU,
-		RegWindows:   regWindows,
-		LabRooms:     labRooms,
+		RegWindows:    regWindows,
+		LabRooms:      labRooms,
 	}
 }
 
@@ -150,7 +199,6 @@ func slotKey(categoryID, window string) string {
 
 type Store struct {
 	mu             sync.RWMutex
-	clinics        []models.Clinic
 	branches       []models.Branch
 	tickets        map[string][]models.Ticket
 	counters       map[string]map[string]int
@@ -159,20 +207,48 @@ type Store struct {
 	lastQueueReset string
 }
 
+func defaultCategories() []models.Category {
+	return []models.Category{
+		{ID: regCategoryID, Label: "Регистратура", Color: "#0284c7"},
+		{ID: labCategoryID, Label: "Лаборатория", Color: "#ea580c"},
+		{ID: screeningCategoryID, Label: "Доврачебный / Скрининг", Color: "#0d9488"},
+		{ID: flgCategoryID, Label: "Флюорография", Color: "#7c3aed"},
+		{ID: paidCategoryID, Label: "Платное отделение", Color: "#d97706"},
+	}
+}
+
 func New() *Store {
-	clinics := defaultClinics()
+	branches := []models.Branch{
+		{
+			ID:         "1",
+			Name:       "№7 қалалық емхана — Бухар Жырау, 14",
+			NameKK:     "№7 қалалық емхана — Бұқар Жырау, 14",
+			NameRU:     "Городская поликлиника №7 — Бухар Жырау, 14",
+			Address:    "г. Алматы, бульвар Бухар Жырау, 14",
+			Categories: defaultCategories(),
+		},
+	}
 
 	s := &Store{
-		clinics:  clinics,
+		branches: branches,
 		tickets:  make(map[string][]models.Ticket),
 		counters: make(map[string]map[string]int),
 		current:  make(map[string]map[string]string),
 		settings: make(map[string]models.BranchSettings),
 	}
 
-	s.syncBranchesFromClinicsLocked()
-	for _, c := range clinics {
-		s.initClinicStateLocked(c.ID)
+	for _, b := range branches {
+		s.tickets[b.ID] = []models.Ticket{}
+		s.counters[b.ID] = make(map[string]int)
+		s.current[b.ID] = make(map[string]string)
+		s.settings[b.ID] = defaultSettings()
+		for _, c := range b.Categories {
+			s.counters[b.ID][c.ID] = 0
+			if c.ID != regCategoryID {
+				s.current[b.ID][c.ID] = ""
+			}
+		}
+		s.syncRegWindowsLocked(b.ID)
 	}
 
 	s.loadFromDisk()
@@ -244,7 +320,16 @@ func (s *Store) CreateTicket(branchID string, categoryID string, partySize int, 
 		partySize = 1
 	}
 	if categoryID == labCategoryID && room == "" {
-		return nil, fmt.Errorf("room required for laboratory")
+		room = "105"
+	}
+	if categoryID == screeningCategoryID && room == "" {
+		room = "101"
+	}
+	if categoryID == flgCategoryID && room == "" {
+		room = "108"
+	}
+	if categoryID == paidCategoryID && room == "" {
+		room = "110"
 	}
 
 	s.counters[branchID][categoryID]++

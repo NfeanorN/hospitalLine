@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { Ticket } from "@/lib/types";
 import { useSettings } from "@/hooks/useSettings";
-import { categoryDisplayName, printBranchName } from "@/lib/settings";
+import { categoryDisplayName, printBranchName, printFooter } from "@/lib/settings";
 import { useI18n } from "@/lib/i18n/context";
 import { assetPath } from "@/lib/assetPath";
 import { DEFAULT_BRANCH_ID } from "@/lib/constants";
@@ -72,6 +72,7 @@ export function TicketPrintView({
       issuedLabel: t.ticketIssuedAt,
       thanks: t.thankYouVisit,
       roomLine: roomLine || undefined,
+      footer: printFooter(settings, locale),
     }),
     [
       branch,
@@ -83,6 +84,8 @@ export function TicketPrintView({
       t.ticketIssuedAt,
       t.thankYouVisit,
       roomLine,
+      settings,
+      locale,
     ],
   );
 
@@ -141,7 +144,7 @@ export function TicketPrintView({
         <div className="w-full max-w-[380px] animate-fade-up overflow-hidden rounded-2xl bg-white shadow-2xl">
           <div className="border-b border-black/10 px-5 py-4 text-center">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-black/50">
-              HospitalLine
+              HospitalLine · №7 Қалалық емхана
             </p>
           </div>
 

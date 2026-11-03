@@ -52,8 +52,17 @@ export function useBranch() {
         }
 
         const next = picked ?? DEFAULT_BRANCH;
+        const baseCats = DEFAULT_BRANCH.categories;
+        const currentCats = next.categories ?? [];
+        const existingIds = new Set(currentCats.map((c) => c.id));
+        const mergedCategories = [
+          ...currentCats,
+          ...baseCats.filter((c) => !existingIds.has(c.id)),
+        ];
+
         setBranch({
           ...next,
+          categories: mergedCategories,
           name: branchDisplayName(next, locale),
         });
         setBranchId(next.id);
