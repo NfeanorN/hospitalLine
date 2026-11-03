@@ -62,7 +62,7 @@ export function ClinicLogoMark({
   return (
     <img
       src="/clinic-logo.png"
-      alt="№7 Қалалық емханасы"
+      alt="№7 Қалалық клиникалық аурухана (ГКБ №7)"
       width={size}
       height={size}
       className={`object-contain shrink-0 select-none ${className}`}
