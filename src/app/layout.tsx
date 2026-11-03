@@ -1,21 +1,8 @@
 import type { Metadata } from "next";
-import { Manrope, JetBrains_Mono } from "next/font/google";
 import { cookies } from "next/headers";
 import { I18nProvider } from "@/lib/i18n/context";
 import type { Locale } from "@/lib/i18n/types";
 import "./globals.css";
-
-const manrope = Manrope({
-  variable: "--font-manrope",
-  subsets: ["latin", "cyrillic"],
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-const jetbrains = JetBrains_Mono({
-  variable: "--font-mono",
-  subsets: ["latin", "cyrillic"],
-  weight: ["500", "700", "800"],
-});
 
 export const metadata: Metadata = {
   title: "№7 Қалалық емхана — Электрондық кезек",
@@ -45,7 +32,15 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang={initialLocale} className={`${manrope.variable} ${jetbrains.variable} h-full`}>
+    <html lang={initialLocale} className="h-full">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="min-h-full font-sans antialiased">
         <I18nProvider initialLocale={initialLocale}>{children}</I18nProvider>
       </body>
