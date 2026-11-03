@@ -246,18 +246,20 @@ export async function sbGetBranchState(clinicId: string): Promise<BranchState> {
     });
   }
 
-  const labKey = slotKey("b");
-  const labTicketId = currentMap.get(labKey) ?? "";
-  const labCurrent = activeTickets.find((t) => t.id === labTicketId);
-  queues.push({
-    category_id: "b",
-    current_ticket: labTicketId,
-    current_code: labCurrent?.code ?? "",
-    waiting_count: activeTickets.filter(
-      (t) => t.category_id === "b" && t.status === "waiting",
-    ).length,
-    last_number: counterMap.get("b") ?? 0,
-  });
+  for (const catId of ["b", "c", "d", "e"]) {
+    const key = slotKey(catId);
+    const ticketId = currentMap.get(key) ?? "";
+    const current = activeTickets.find((t) => t.id === ticketId);
+    queues.push({
+      category_id: catId,
+      current_ticket: ticketId,
+      current_code: current?.code ?? "",
+      waiting_count: activeTickets.filter(
+        (t) => t.category_id === catId && t.status === "waiting",
+      ).length,
+      last_number: counterMap.get(catId) ?? 0,
+    });
+  }
 
   return { branch_id: clinicId, queues, tickets };
 }
@@ -384,6 +386,12 @@ function settingsFromKv(
     cat_reg_ru: get("cat_reg_ru", DEFAULT_SETTINGS.cat_reg_ru),
     cat_lab_kk: get("cat_lab_kk", DEFAULT_SETTINGS.cat_lab_kk),
     cat_lab_ru: get("cat_lab_ru", DEFAULT_SETTINGS.cat_lab_ru),
+    cat_screening_kk: get("cat_screening_kk", DEFAULT_SETTINGS.cat_screening_kk ?? ""),
+    cat_screening_ru: get("cat_screening_ru", DEFAULT_SETTINGS.cat_screening_ru ?? ""),
+    cat_flg_kk: get("cat_flg_kk", DEFAULT_SETTINGS.cat_flg_kk ?? ""),
+    cat_flg_ru: get("cat_flg_ru", DEFAULT_SETTINGS.cat_flg_ru ?? ""),
+    cat_paid_kk: get("cat_paid_kk", DEFAULT_SETTINGS.cat_paid_kk ?? ""),
+    cat_paid_ru: get("cat_paid_ru", DEFAULT_SETTINGS.cat_paid_ru ?? ""),
     print_branch_name_kk: get(
       "print_branch_name_kk",
       DEFAULT_SETTINGS.print_branch_name_kk,
@@ -452,6 +460,12 @@ export async function sbSaveSettings(
     cat_reg_ru: settings.cat_reg_ru,
     cat_lab_kk: settings.cat_lab_kk,
     cat_lab_ru: settings.cat_lab_ru,
+    cat_screening_kk: settings.cat_screening_kk ?? "",
+    cat_screening_ru: settings.cat_screening_ru ?? "",
+    cat_flg_kk: settings.cat_flg_kk ?? "",
+    cat_flg_ru: settings.cat_flg_ru ?? "",
+    cat_paid_kk: settings.cat_paid_kk ?? "",
+    cat_paid_ru: settings.cat_paid_ru ?? "",
     print_branch_name_kk: settings.print_branch_name_kk,
     print_branch_name_ru: settings.print_branch_name_ru,
     print_welcome_kk: settings.print_welcome_kk,
